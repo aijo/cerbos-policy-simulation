@@ -1,0 +1,94 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  importDerivedRoles:
+    - document_roles
+  resource: "document"
+  schemas:
+    principalSchema:
+      ref: cerbos:///principal.json
+    resourceSchema:
+      ref: cerbos:///document.json
+
+  rules:
+    # Read access rules
+    - actions: ["read", "view"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "employee"
+        - "manager"
+        - "admin"
+      condition:
+        match:
+          expr: |
+            R.attr.status == "published" ||
+            R.attr.owner == P.id ||
+            P.attr.department == R.attr.department
+
+    # Owner has full control over their documents
+    - actions: ["read", "view", "update", "edit", "delete"]
+      effect: EFFECT_ALLOW
+      derivedRoles:
+        - "document_owner"
+
+    # Managers can approve documents in their department
+    - actions: ["approve", "publish"]
+      effect: EFFECT_ALLOW
+      derivedRoles:
+        - "department_manager"
+      condition:
+        match:
+          expr: R.attr.status == "draft"
+
+    # Confidentiality-based access control
+    - actions: ["read", "view"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "employee"
+        - "manager"
+      condition:
+        match:
+          expr: |
+            (R.attr.confidentiality == "public") ||
+            (R.attr.confidentiality == "internal" && P.attr.clearance_level in ["internal", "confidential", "secret"]) ||
+            (R.attr.confidentiality == "confidential" && P.attr.clearance_level in ["confidential", "secret"]) ||
+            (R.attr.confidentiality == "secret" && P.attr.clearance_level == "secret")
+
+    # Create new documents
+    - actions: ["create"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "employee"
+        - "manager"
+        - "admin"
+
+    # Archive documents
+    - actions: ["archive"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "manager"
+        - "admin"
+      condition:
+        match:
+          expr: |
+            P.attr.department == R.attr.department ||
+            R.attr.owner == P.id
+
+    # Permanent deletion only for admins
+    - actions: ["delete_permanently"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "admin"
+
+    # Share documents externally (restricted to managers)
+    - actions: ["share_external"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "manager"
+        - "admin"
+      condition:
+        match:
+          expr: |
+            R.attr.confidentiality in ["public", "internal"] &&
+            P.attr.department == R.attr.department

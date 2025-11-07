@@ -1,0 +1,41 @@
+---
+server:
+  httpListenAddr: ":3593"
+  grpcListenAddr: ":3592"
+
+  # Enable request logging
+  requestLimits:
+    maxActionsPerResource: 50
+    maxResourcesPerRequest: 50
+
+# Storage configuration - using disk-based storage for policies
+storage:
+  driver: "disk"
+  disk:
+    directory: /policies
+    watchForChanges: true
+
+# Schema validation
+schema:
+  enforcement: reject
+
+# Audit logging configuration
+audit:
+  enabled: true
+  backend: local
+  local:
+    storagePath: /tmp/cerbos-audit-logs
+    retentionPeriod: 168h  # 7 days
+    advanced:
+      bufferSize: 256
+      flushInterval: 10s
+
+# Tracing and metrics
+tracing:
+  exporter: ""
+
+# Server TLS configuration (optional, for production)
+# server:
+#   tls:
+#     cert: /path/to/cert.pem
+#     key: /path/to/key.pem

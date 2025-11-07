@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "owner": {
+      "type": "string",
+      "description": "User ID of the document owner",
+      "pattern": "^user:[a-zA-Z0-9_-]+$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "published", "archived"],
+      "description": "Publication status of the document"
+    },
+    "confidentiality": {
+      "type": "string",
+      "enum": ["public", "internal", "confidential", "secret"],
+      "description": "Confidentiality level of the document"
+    },
+    "department": {
+      "type": "string",
+      "description": "Department that owns the document"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Document creation timestamp"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags associated with the document"
+    }
+  },
+  "required": ["owner", "status", "department"]
+}

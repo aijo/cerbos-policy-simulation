@@ -1,0 +1,81 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  importDerivedRoles:
+    - project_roles
+  resource: "project"
+  schemas:
+    principalSchema:
+      ref: cerbos:///principal.json
+    resourceSchema:
+      ref: cerbos:///project.json
+
+  rules:
+    # Team members can view and update projects
+    - actions: ["read", "view", "update"]
+      effect: EFFECT_ALLOW
+      derivedRoles:
+        - "project_member"
+
+    # Project owners have full control
+    - actions: ["read", "view", "update", "delete", "manage_members", "change_status"]
+      effect: EFFECT_ALLOW
+      derivedRoles:
+        - "project_owner"
+
+    # Department managers can view all projects in their department
+    - actions: ["read", "view"]
+      effect: EFFECT_ALLOW
+      derivedRoles:
+        - "department_manager"
+
+    # Create new projects
+    - actions: ["create"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "employee"
+        - "manager"
+        - "admin"
+
+    # Budget modifications require manager role
+    - actions: ["update_budget"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "manager"
+        - "admin"
+      condition:
+        match:
+          expr: |
+            P.attr.department == R.attr.department
+
+    # Close or cancel projects
+    - actions: ["close", "cancel"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "manager"
+        - "admin"
+      condition:
+        match:
+          expr: |
+            P.attr.department == R.attr.department ||
+            R.attr.owner == P.id
+
+    # Confidentiality-based access
+    - actions: ["read", "view"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "employee"
+        - "manager"
+      condition:
+        match:
+          expr: |
+            (R.attr.confidentiality == "public") ||
+            (R.attr.confidentiality == "internal" && P.attr.clearance_level in ["internal", "confidential", "secret"]) ||
+            (R.attr.confidentiality in ["confidential", "secret"] && P.attr.clearance_level in ["confidential", "secret"])
+
+    # Admins have full access to all projects
+    - actions: ["*"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "admin"

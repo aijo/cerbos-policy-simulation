@@ -1,0 +1,12 @@
+# Optional custom Cerbos Dockerfile for production use
+FROM ghcr.io/cerbos/cerbos:latest
+
+# Copy policies into the container
+COPY cerbos/policies /policies
+COPY config/cerbos.config.yaml /config/cerbos.config.yaml
+
+# Expose gRPC and HTTP ports
+EXPOSE 3592 3593
+
+# Run Cerbos server
+CMD ["server", "--config=/config/cerbos.config.yaml"]

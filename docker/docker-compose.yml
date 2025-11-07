@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  cerbos:
+    image: ghcr.io/cerbos/cerbos:latest
+    container_name: cerbos
+    ports:
+      - "3592:3592"  # gRPC port
+      - "3593:3593"  # HTTP port
+    volumes:
+      - ../cerbos/policies:/policies:ro
+      - ../config/cerbos.config.yaml:/config/cerbos.config.yaml:ro
+    command: server --config=/config/cerbos.config.yaml
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3593/_cerbos/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - cerbos-network
+
+  # Optional: Redis for caching policy decisions
+  redis:
+    image: redis:7-alpine
+    container_name: cerbos-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - cerbos-network
+
+networks:
+  cerbos-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+    driver: local

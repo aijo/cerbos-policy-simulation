@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "department": {
+      "type": "string",
+      "description": "User's department"
+    },
+    "clearance_level": {
+      "type": "string",
+      "enum": ["public", "internal", "confidential", "secret"],
+      "description": "User's security clearance level"
+    },
+    "employment_type": {
+      "type": "string",
+      "enum": ["full_time", "part_time", "contractor", "intern"],
+      "description": "Type of employment"
+    },
+    "title": {
+      "type": "string",
+      "description": "Job title"
+    },
+    "managed_departments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Departments managed by this user (for managers)"
+    },
+    "ip_address": {
+      "type": "string",
+      "description": "IP address of the request"
+    },
+    "location": {
+      "type": "string",
+      "description": "Geographic location"
+    }
+  },
+  "required": ["department", "clearance_level", "employment_type"]
+}
