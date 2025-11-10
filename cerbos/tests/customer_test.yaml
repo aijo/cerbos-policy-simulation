@@ -1,0 +1,340 @@
+---
+name: Customer Policy Tests
+description: Test cases for customer resource policies
+
+principals:
+  ceo_user:
+    id: user:U01
+    roles: ["CEO"]
+    attr:
+      bu: SME
+
+  division_head:
+    id: user:U10
+    roles: ["Division"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+
+  bd_manager:
+    id: user:U08
+    roles: ["BD"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+      team: "Northest 1"
+
+  arm_user:
+    id: user:U09
+    roles: ["ARM"]
+    attr:
+      bu: SME
+      team_group: "TG1"
+
+  tl_user:
+    id: user:U06
+    roles: ["TL"]
+    attr:
+      bu: SME
+      team: "Northest 1"
+      sub_team: "TL 1"
+
+  rm_coverage_user:
+    id: user:U05
+    roles: ["RM Coverage"]
+    attr:
+      bu: SME
+      coverage_area: "Area 1"
+
+  rm_user:
+    id: user:U02
+    roles: ["RM"]
+    attr:
+      bu: SME
+
+  sme_support_user:
+    id: user:U12
+    roles: ["SME Support"]
+    attr:
+      bu: SME
+
+  sme_admin_user:
+    id: user:U13
+    roles: ["SME Admin"]
+    attr:
+      bu: SME
+
+  sme_management_user:
+    id: user:U11
+    roles: ["SME Management"]
+    attr:
+      bu: SME
+
+resources:
+  customer_same_division:
+    id: customer:001
+    kind: customer
+    attr:
+      oc_code: "2100"
+      owner:
+        id: user:U02
+        role: RM
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG1"
+        team: "Northest 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 1"
+        manager_id: user:U08
+
+  customer_other_division:
+    id: customer:002
+    kind: customer
+    attr:
+      oc_code: "2100"
+      owner:
+        id: user:U14
+        role: BD
+        bu: SME
+        division: "Business Banking L2"
+        team_group: "TG2"
+        team: "Northest 2"
+        sub_team: "TL 1"
+        coverage_area: "Area 2"
+        manager_id: user:U07
+
+  customer_team_manager:
+    id: customer:003
+    kind: customer
+    attr:
+      oc_code: "2100"
+      owner:
+        id: user:U03
+        role: RM
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG2"
+        team: "Northest 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 2"
+        manager_id: user:U08
+
+  customer_team_group:
+    id: customer:004
+    kind: customer
+    attr:
+      oc_code: "2100"
+      owner:
+        id: user:U04
+        role: RM
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG1"
+        team: "Northest 1"
+        sub_team: "ARM 1"
+        coverage_area: "Area 1"
+        manager_id: user:U06
+
+  customer_sub_team:
+    id: customer:005
+    kind: customer
+    attr:
+      oc_code: "2100"
+      owner:
+        id: user:U06
+        role: TL
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG1"
+        team: "Northest 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 1"
+        manager_id: user:U01
+
+  customer_coverage_area:
+    id: customer:006
+    kind: customer
+    attr:
+      oc_code: "2100"
+      owner:
+        id: user:U15
+        role: RM
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG3"
+        team: "Northest 3"
+        sub_team: "TL 2"
+        coverage_area: "Area 1"
+        manager_id: user:U07
+
+  customer_oc_code_prefix:
+    id: customer:007
+    kind: customer
+    attr:
+      oc_code: "2005"
+      owner:
+        id: user:U20
+        role: RM
+        bu: SME
+        division: "Business Banking L3"
+        team_group: "TG4"
+        team: "Central 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 3"
+        manager_id: user:U21
+
+  customer_oc_code_3965:
+    id: customer:008
+    kind: customer
+    attr:
+      oc_code: "3965"
+      owner:
+        id: user:U22
+        role: RM
+        bu: SME
+        division: "Business Banking L3"
+        team_group: "TG4"
+        team: "Central 1"
+        sub_team: "TL 2"
+        coverage_area: "Area 4"
+        manager_id: user:U23
+
+tests:
+  - name: CEO can read any customer
+    input:
+      principals: [ceo_user]
+      resources: [customer_other_division]
+      actions: ["read"]
+    expected:
+      - principal: ceo_user
+        resource: customer_other_division
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: Division head limited to their division
+    input:
+      principals: [division_head]
+      resources:
+        - customer_same_division
+        - customer_other_division
+      actions: ["read"]
+    expected:
+      - principal: division_head
+        resource: customer_same_division
+        actions:
+          read: EFFECT_ALLOW
+      - principal: division_head
+        resource: customer_other_division
+        actions:
+          read: EFFECT_DENY
+
+  - name: BD can read team members they manage
+    input:
+      principals: [bd_manager]
+      resources:
+        - customer_team_manager
+        - customer_other_division
+      actions: ["read"]
+    expected:
+      - principal: bd_manager
+        resource: customer_team_manager
+        actions:
+          read: EFFECT_ALLOW
+      - principal: bd_manager
+        resource: customer_other_division
+        actions:
+          read: EFFECT_DENY
+
+  - name: ARM limited to their team group for TL/RM owners
+    input:
+      principals: [arm_user]
+      resources:
+        - customer_team_group
+        - customer_team_manager
+      actions: ["read"]
+    expected:
+      - principal: arm_user
+        resource: customer_team_group
+        actions:
+          read: EFFECT_ALLOW
+      - principal: arm_user
+        resource: customer_team_manager
+        actions:
+          read: EFFECT_DENY
+
+  - name: TL can read TL/RM owners in same team and sub team
+    input:
+      principals: [tl_user]
+      resources:
+        - customer_sub_team
+        - customer_team_group
+      actions: ["read"]
+    expected:
+      - principal: tl_user
+        resource: customer_sub_team
+        actions:
+          read: EFFECT_ALLOW
+      - principal: tl_user
+        resource: customer_team_group
+        actions:
+          read: EFFECT_DENY
+
+  - name: RM coverage limited to their coverage area
+    input:
+      principals: [rm_coverage_user]
+      resources:
+        - customer_coverage_area
+        - customer_team_manager
+      actions: ["read"]
+    expected:
+      - principal: rm_coverage_user
+        resource: customer_coverage_area
+        actions:
+          read: EFFECT_ALLOW
+      - principal: rm_coverage_user
+        resource: customer_team_manager
+        actions:
+          read: EFFECT_DENY
+
+  - name: RM can read their own customers only
+    input:
+      principals: [rm_user]
+      resources:
+        - customer_same_division
+        - customer_team_manager
+      actions: ["read"]
+    expected:
+      - principal: rm_user
+        resource: customer_same_division
+        actions:
+          read: EFFECT_ALLOW
+      - principal: rm_user
+        resource: customer_team_manager
+        actions:
+          read: EFFECT_DENY
+
+  - name: SME support/admin/management oc code access
+    input:
+      principals: [sme_support_user, sme_admin_user, sme_management_user]
+      resources:
+        - customer_oc_code_prefix
+        - customer_other_division
+        - customer_oc_code_3965
+      actions: ["read"]
+    expected:
+      - principal: sme_support_user
+        resource: customer_oc_code_prefix
+        actions:
+          read: EFFECT_ALLOW
+      - principal: sme_support_user
+        resource: customer_other_division
+        actions:
+          read: EFFECT_DENY
+      - principal: sme_admin_user
+        resource: customer_oc_code_3965
+        actions:
+          read: EFFECT_ALLOW
+      - principal: sme_management_user
+        resource: customer_oc_code_prefix
+        actions:
+          read: EFFECT_ALLOW

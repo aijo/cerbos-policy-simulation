@@ -94,22 +94,33 @@ class CerbosClient {
       // Perform a simple check request
       const testPrincipal: Principal = {
         id: 'health-check',
-        roles: ['employee'],
+        roles: ['RM'],
         attr: {
-          department: 'test',
-          clearance_level: 'public',
-          employment_type: 'full_time',
+          bu: 'SME',
+          division: 'Business Banking L1',
+          team_group: 'TG1',
+          team: 'Northest 1',
+          sub_team: 'TL 1',
+          coverage_area: 'Area 1',
         },
       };
 
       const testResource: Resource = {
-        id: 'health-check',
-        kind: 'document',
+        id: 'customer:health-check',
+        kind: 'customer',
         attr: {
-          owner: 'health-check',
-          status: 'published',
-          department: 'test',
-          confidentiality: 'public',
+          oc_code: '2000',
+          owner: {
+            id: 'user:health-check',
+            role: 'RM',
+            bu: 'SME',
+            division: 'Business Banking L1',
+            team_group: 'TG1',
+            team: 'Northest 1',
+            sub_team: 'TL 1',
+            coverage_area: 'Area 1',
+            manager_id: 'user:health-manager',
+          },
         },
       };
 

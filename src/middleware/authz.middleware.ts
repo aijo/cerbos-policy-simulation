@@ -55,15 +55,19 @@ function defaultPrincipalExtractor(req: Request): Principal {
 
   return {
     id: user.id || user.userId || user.sub,
-    roles: user.roles || ['employee'],
+    roles: user.roles || ['RM'],
     attr: {
-      department: user.department || '',
-      clearance_level: user.clearanceLevel || 'public',
-      employment_type: user.employmentType || 'full_time',
+      bu: user.bu || '',
+      division: user.division,
+      team_group: user.teamGroup,
+      team: user.team,
+      sub_team: user.subTeam,
+      coverage_area: user.coverageArea,
+      oc_code: user.ocCode,
+      manager_id: user.managerId,
       title: user.title,
-      managed_departments: user.managedDepartments,
-      ip_address: req.ip,
       location: user.location,
+      ip_address: req.ip,
       ...user.customAttributes,
     },
   };
@@ -117,29 +121,27 @@ function defaultResourceNotFoundHandler(req: Request, res: Response): void {
  *
  * @example
  * // Basic usage
- * app.get('/documents/:id',
- *   requirePermission('document', 'read'),
- *   documentController.getDocument
+ * app.get('/customers/:id',
+ *   requirePermission('customer', 'read'),
+ *   customerController.getCustomer
  * );
  *
  * // With custom resource loader
- * app.delete('/documents/:id',
- *   requirePermission('document', 'delete', {
+ * app.get('/customers/:id',
+ *   requirePermission('customer', 'read', {
  *     resourceLoader: async (req) => {
- *       const doc = await Document.findById(req.params.id);
+ *       const customer = await Customer.findById(req.params.id);
  *       return {
- *         id: `document:${doc.id}`,
- *         kind: 'document',
+ *         id: `customer:${customer.id}`,
+ *         kind: 'customer',
  *         attr: {
- *           owner: doc.owner,
- *           status: doc.status,
- *           department: doc.department,
- *           confidentiality: doc.confidentiality,
+ *           oc_code: customer.ocCode,
+ *           owner: customer.ownerMeta,
  *         },
  *       };
  *     }
  *   }),
- *   documentController.deleteDocument
+ *   customerController.getCustomer
  * );
  */
 export function requirePermission(

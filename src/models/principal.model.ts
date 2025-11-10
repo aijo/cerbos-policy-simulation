@@ -2,18 +2,31 @@
  * Principal Model - Represents a user or entity requesting access
  */
 
-export type ClearanceLevel = 'public' | 'internal' | 'confidential' | 'secret';
-export type EmploymentType = 'full_time' | 'part_time' | 'contractor' | 'intern';
-export type UserRole = 'employee' | 'manager' | 'admin' | 'system';
+export type UserRole =
+  | 'CEO'
+  | 'SME Management'
+  | 'Division'
+  | 'BD'
+  | 'ARM'
+  | 'TL'
+  | 'RM Coverage'
+  | 'RM'
+  | 'SME Support'
+  | 'SME Admin'
+  | 'System';
 
 export interface PrincipalAttributes {
-  department: string;
-  clearance_level: ClearanceLevel;
-  employment_type: EmploymentType;
+  bu: string;
+  division?: string;
+  team_group?: string;
+  team?: string;
+  sub_team?: string;
+  coverage_area?: string;
+  oc_code?: string;
+  manager_id?: string;
   title?: string;
-  managed_departments?: string[];
-  ip_address?: string;
   location?: string;
+  ip_address?: string;
   [key: string]: any; // Allow additional custom attributes
 }
 
@@ -34,9 +47,7 @@ export class PrincipalBuilder {
       id,
       roles: [],
       attr: {
-        department: '',
-        clearance_level: 'public',
-        employment_type: 'full_time',
+        bu: '',
       },
     };
   }
@@ -46,18 +57,38 @@ export class PrincipalBuilder {
     return this;
   }
 
-  withDepartment(department: string): this {
-    this.principal.attr.department = department;
+  withBusinessUnit(bu: string): this {
+    this.principal.attr.bu = bu;
     return this;
   }
 
-  withClearanceLevel(level: ClearanceLevel): this {
-    this.principal.attr.clearance_level = level;
+  withDivision(division: string): this {
+    this.principal.attr.division = division;
     return this;
   }
 
-  withEmploymentType(type: EmploymentType): this {
-    this.principal.attr.employment_type = type;
+  withTeamGroup(teamGroup: string): this {
+    this.principal.attr.team_group = teamGroup;
+    return this;
+  }
+
+  withTeam(team: string): this {
+    this.principal.attr.team = team;
+    return this;
+  }
+
+  withSubTeam(subTeam: string): this {
+    this.principal.attr.sub_team = subTeam;
+    return this;
+  }
+
+  withCoverageArea(coverageArea: string): this {
+    this.principal.attr.coverage_area = coverageArea;
+    return this;
+  }
+
+  withManagerId(managerId: string): this {
+    this.principal.attr.manager_id = managerId;
     return this;
   }
 
@@ -66,18 +97,13 @@ export class PrincipalBuilder {
     return this;
   }
 
-  withManagedDepartments(departments: string[]): this {
-    this.principal.attr.managed_departments = departments;
+  withLocation(location: string): this {
+    this.principal.attr.location = location;
     return this;
   }
 
   withIpAddress(ip: string): this {
     this.principal.attr.ip_address = ip;
-    return this;
-  }
-
-  withLocation(location: string): this {
-    this.principal.attr.location = location;
     return this;
   }
 
@@ -103,9 +129,17 @@ export function createPrincipal(
     id: userId,
     roles,
     attr: {
-      department: attributes.department || '',
-      clearance_level: attributes.clearance_level || 'public',
-      employment_type: attributes.employment_type || 'full_time',
+      bu: attributes.bu || '',
+      division: attributes.division,
+      team_group: attributes.team_group,
+      team: attributes.team,
+      sub_team: attributes.sub_team,
+      coverage_area: attributes.coverage_area,
+      oc_code: attributes.oc_code,
+      manager_id: attributes.manager_id,
+      title: attributes.title,
+      location: attributes.location,
+      ip_address: attributes.ip_address,
       ...attributes,
     },
   };

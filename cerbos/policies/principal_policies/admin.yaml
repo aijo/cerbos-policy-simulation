@@ -4,50 +4,10 @@ principalPolicy:
   principal: "admin"
   version: "default"
   rules:
-    # Admins have full access to all documents
-    - resource: "document"
+    # Admin principal can view customer resources for troubleshooting
+    - resource: "customer"
       actions:
         - action: "read"
           effect: EFFECT_ALLOW
-        - action: "view"
-          effect: EFFECT_ALLOW
-        - action: "create"
-          effect: EFFECT_ALLOW
-        - action: "update"
-          effect: EFFECT_ALLOW
-        - action: "delete"
-          effect: EFFECT_ALLOW
-        - action: "approve"
-          effect: EFFECT_ALLOW
-        - action: "publish"
-          effect: EFFECT_ALLOW
-        - action: "archive"
-          effect: EFFECT_ALLOW
-        - action: "share_external"
-          effect: EFFECT_ALLOW
-        - action: "delete_permanently"
-          effect: EFFECT_ALLOW
-
-    # Admins have full access to all projects
-    - resource: "project"
-      actions:
-        - action: "read"
-          effect: EFFECT_ALLOW
-        - action: "view"
-          effect: EFFECT_ALLOW
-        - action: "create"
-          effect: EFFECT_ALLOW
-        - action: "update"
-          effect: EFFECT_ALLOW
-        - action: "delete"
-          effect: EFFECT_ALLOW
-        - action: "manage_members"
-          effect: EFFECT_ALLOW
-        - action: "change_status"
-          effect: EFFECT_ALLOW
-        - action: "update_budget"
-          effect: EFFECT_ALLOW
-        - action: "close"
-          effect: EFFECT_ALLOW
-        - action: "cancel"
+        - action: "filter"
           effect: EFFECT_ALLOW

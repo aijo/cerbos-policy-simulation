@@ -4,51 +4,12 @@ principalPolicy:
   principal: "system"
   version: "default"
   rules:
-    # System principal has full access for automated tasks
-    - resource: "document"
+    # System principal can sync customers for automated jobs
+    - resource: "customer"
       actions:
         - action: "read"
           effect: EFFECT_ALLOW
-        - action: "view"
-          effect: EFFECT_ALLOW
-        - action: "create"
-          effect: EFFECT_ALLOW
-        - action: "update"
-          effect: EFFECT_ALLOW
-        - action: "delete"
-          effect: EFFECT_ALLOW
-        - action: "approve"
-          effect: EFFECT_ALLOW
-        - action: "publish"
-          effect: EFFECT_ALLOW
-        - action: "archive"
-          effect: EFFECT_ALLOW
-        - action: "share_external"
-          effect: EFFECT_ALLOW
-        - action: "delete_permanently"
-          effect: EFFECT_ALLOW
-
-    - resource: "project"
-      actions:
-        - action: "read"
-          effect: EFFECT_ALLOW
-        - action: "view"
-          effect: EFFECT_ALLOW
-        - action: "create"
-          effect: EFFECT_ALLOW
-        - action: "update"
-          effect: EFFECT_ALLOW
-        - action: "delete"
-          effect: EFFECT_ALLOW
-        - action: "manage_members"
-          effect: EFFECT_ALLOW
-        - action: "change_status"
-          effect: EFFECT_ALLOW
-        - action: "update_budget"
-          effect: EFFECT_ALLOW
-        - action: "close"
-          effect: EFFECT_ALLOW
-        - action: "cancel"
+        - action: "filter"
           effect: EFFECT_ALLOW
 
     # System can perform audit and reporting

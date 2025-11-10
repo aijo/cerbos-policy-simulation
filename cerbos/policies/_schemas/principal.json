@@ -2,39 +2,50 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "department": {
+    "bu": {
       "type": "string",
-      "description": "User's department"
+      "description": "Business unit (e.g. SME)"
     },
-    "clearance_level": {
+    "division": {
       "type": "string",
-      "enum": ["public", "internal", "confidential", "secret"],
-      "description": "User's security clearance level"
+      "description": "Division the user belongs to"
     },
-    "employment_type": {
+    "team_group": {
       "type": "string",
-      "enum": ["full_time", "part_time", "contractor", "intern"],
-      "description": "Type of employment"
+      "description": "Team group identifier"
+    },
+    "team": {
+      "type": "string",
+      "description": "Team identifier"
+    },
+    "sub_team": {
+      "type": "string",
+      "description": "Sub-team identifier"
+    },
+    "coverage_area": {
+      "type": "string",
+      "description": "Coverage area for RM coverage roles"
+    },
+    "oc_code": {
+      "type": ["string", "number"],
+      "description": "Optional OC code used for SME support/admin"
+    },
+    "manager_id": {
+      "type": "string",
+      "description": "Manager identifier"
     },
     "title": {
       "type": "string",
       "description": "Job title"
     },
-    "managed_departments": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "Departments managed by this user (for managers)"
+    "location": {
+      "type": "string",
+      "description": "Geographic location"
     },
     "ip_address": {
       "type": "string",
       "description": "IP address of the request"
-    },
-    "location": {
-      "type": "string",
-      "description": "Geographic location"
     }
   },
-  "required": ["department", "clearance_level", "employment_type"]
+  "required": ["bu"]
 }

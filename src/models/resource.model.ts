@@ -2,8 +2,7 @@
  * Resource Model - Represents a resource being accessed
  */
 
-export type ResourceKind = 'document' | 'project' | 'user' | string;
-export type ConfidentialityLevel = 'public' | 'internal' | 'confidential' | 'secret';
+export type ResourceKind = 'customer' | 'user' | string;
 
 export interface ResourceAttributes {
   [key: string]: any;
@@ -17,28 +16,32 @@ export interface Resource {
   scope?: string;
 }
 
-/**
- * Document-specific attributes
- */
-export interface DocumentAttributes extends ResourceAttributes {
-  owner: string;
-  status: 'draft' | 'published' | 'archived';
-  confidentiality: ConfidentialityLevel;
-  department: string;
-  createdAt?: string;
-  tags?: string[];
+export interface CustomerOwnerAttributes {
+  id: string;
+  role: UserOwnedRole;
+  bu: string;
+  division?: string;
+  team_group?: string;
+  team?: string;
+  sub_team?: string;
+  coverage_area?: string;
+  manager_id?: string;
 }
 
-/**
- * Project-specific attributes
- */
-export interface ProjectAttributes extends ResourceAttributes {
-  owner: string;
-  status: 'planning' | 'active' | 'on_hold' | 'completed' | 'cancelled';
-  department: string;
-  team_members: string[];
-  budget?: number;
-  confidentiality: ConfidentialityLevel;
+export type UserOwnedRole =
+  | 'CEO'
+  | 'SME Management'
+  | 'Division'
+  | 'BD'
+  | 'ARM'
+  | 'TL'
+  | 'RM Coverage'
+  | 'RM';
+
+export interface CustomerAttributes extends ResourceAttributes {
+  owner: CustomerOwnerAttributes;
+  oc_code: string | number;
+  segment?: string;
 }
 
 /**
@@ -81,65 +84,27 @@ export class ResourceBuilder {
 }
 
 /**
- * Document resource builder
+ * Customer resource builder
  */
-export class DocumentResourceBuilder extends ResourceBuilder {
+export class CustomerResourceBuilder extends ResourceBuilder {
   constructor(id: string) {
-    super(id, 'document');
+    super(id, 'customer');
   }
 
-  withOwner(owner: string): this {
+  withOwner(owner: CustomerOwnerAttributes): this {
     return this.withAttribute('owner', owner);
   }
 
-  withStatus(status: DocumentAttributes['status']): this {
-    return this.withAttribute('status', status);
+  withOcCode(ocCode: string | number): this {
+    return this.withAttribute('oc_code', ocCode);
   }
 
-  withConfidentiality(level: ConfidentialityLevel): this {
-    return this.withAttribute('confidentiality', level);
+  withSegment(segment: string): this {
+    return this.withAttribute('segment', segment);
   }
 
-  withDepartment(department: string): this {
-    return this.withAttribute('department', department);
-  }
-
-  withTags(tags: string[]): this {
-    return this.withAttribute('tags', tags);
-    return this;
-  }
-}
-
-/**
- * Project resource builder
- */
-export class ProjectResourceBuilder extends ResourceBuilder {
-  constructor(id: string) {
-    super(id, 'project');
-  }
-
-  withOwner(owner: string): this {
-    return this.withAttribute('owner', owner);
-  }
-
-  withStatus(status: ProjectAttributes['status']): this {
-    return this.withAttribute('status', status);
-  }
-
-  withDepartment(department: string): this {
-    return this.withAttribute('department', department);
-  }
-
-  withTeamMembers(members: string[]): this {
-    return this.withAttribute('team_members', members);
-  }
-
-  withBudget(budget: number): this {
-    return this.withAttribute('budget', budget);
-  }
-
-  withConfidentiality(level: ConfidentialityLevel): this {
-    return this.withAttribute('confidentiality', level);
+  withAttributes(attributes: Partial<CustomerAttributes>): this {
+    return super.withAttributes(attributes);
   }
 }
 

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "oc_code": {
+      "type": ["string", "number"],
+      "description": "Customer OC code"
+    },
+    "segment": {
+      "type": "string",
+      "description": "Customer segment"
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "CEO",
+            "SME Management",
+            "Division",
+            "BD",
+            "ARM",
+            "TL",
+            "RM Coverage",
+            "RM"
+          ]
+        },
+        "bu": {
+          "type": "string"
+        },
+        "division": {
+          "type": "string"
+        },
+        "team_group": {
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "sub_team": {
+          "type": "string"
+        },
+        "coverage_area": {
+          "type": "string"
+        },
+        "manager_id": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "role", "bu"]
+    }
+  },
+  "required": ["oc_code", "owner"]
+}

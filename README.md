@@ -58,21 +58,15 @@ cerbos/
 ├── cerbos/
 │   ├── policies/           # Authorization policies
 │   │   ├── resource_policies/
-│   │   │   ├── document.yaml
-│   │   │   └── project.yaml
+│   │   │   └── customer.yaml
 │   │   ├── principal_policies/
 │   │   │   ├── admin.yaml
 │   │   │   └── system.yaml
-│   │   └── derived_roles/
-│   │       ├── document_roles.yaml
-│   │       └── project_roles.yaml
-│   ├── schemas/            # JSON schemas for validation
-│   │   ├── document.json
-│   │   ├── project.json
+│   ├── _schemas/           # JSON schemas for validation
+│   │   ├── customer.json
 │   │   └── principal.json
 │   └── tests/              # Policy test files
-│       ├── document_test.yaml
-│       └── project_test.yaml
+│       └── customer_test.yaml
 ├── src/
 │   ├── services/
 │   │   ├── cerbos.client.ts      # Cerbos SDK client
@@ -104,29 +98,37 @@ cerbos/
 import { requirePermission } from './middleware/authz.middleware';
 
 // Basic usage
-app.get('/documents/:id',
-  requirePermission('document', 'read'),
-  documentController.getDocument
+app.get('/customers/:id',
+  requirePermission('customer', 'read'),
+  customerController.getCustomer
 );
 
 // With custom resource loader
-app.delete('/documents/:id',
-  requirePermission('document', 'delete', {
+app.get('/customers/:id',
+  requirePermission('customer', 'read', {
     resourceLoader: async (req) => {
-      const doc = await Document.findById(req.params.id);
+      const owner = await CustomerOwnerView.findById(req.params.id);
       return {
-        id: `document:${doc.id}`,
-        kind: 'document',
+        id: `customer:${owner.customerId}`,
+        kind: 'customer',
         attr: {
-          owner: doc.owner,
-          status: doc.status,
-          department: doc.department,
-          confidentiality: doc.confidentiality,
+          oc_code: owner.ocCode,
+          owner: {
+            id: owner.rmId,
+            role: owner.role,
+            bu: owner.bu,
+            division: owner.division,
+            team_group: owner.teamGroup,
+            team: owner.team,
+            sub_team: owner.subTeam,
+            coverage_area: owner.coverageArea,
+            manager_id: owner.managerId,
+          },
         },
       };
     }
   }),
-  documentController.deleteDocument
+  customerController.getCustomer
 );
 ```
 
@@ -135,32 +137,44 @@ app.delete('/documents/:id',
 ```typescript
 import { authorizationService } from './services/authz.service';
 import { createPrincipal } from './models/principal.model';
-import { DocumentResourceBuilder } from './models/resource.model';
+import { CustomerResourceBuilder } from './models/resource.model';
 
 // Create principal (user)
-const principal = createPrincipal('user:123', ['employee'], {
-  department: 'engineering',
-  clearance_level: 'internal',
-  employment_type: 'full_time',
+const principal = createPrincipal('user:U02', ['RM'], {
+  bu: 'SME',
+  division: 'Business Banking L1',
+  team_group: 'TG1',
+  team: 'Northest 1',
+  sub_team: 'TL 1',
+  coverage_area: 'Area 1',
+  manager_id: 'user:U06',
 });
 
 // Create resource
-const document = new DocumentResourceBuilder('document:456')
-  .withOwner('user:123')
-  .withStatus('draft')
-  .withDepartment('engineering')
-  .withConfidentiality('internal')
+const customer = new CustomerResourceBuilder('customer:456')
+  .withOcCode('2001')
+  .withOwner({
+    id: 'user:U02',
+    role: 'RM',
+    bu: 'SME',
+    division: 'Business Banking L1',
+    team_group: 'TG1',
+    team: 'Northest 1',
+    sub_team: 'TL 1',
+    coverage_area: 'Area 1',
+    manager_id: 'user:U06',
+  })
   .build();
 
 // Check permission
 const result = await authorizationService.checkPermission(
   principal,
-  document,
-  'update'
+  customer,
+  'read'
 );
 
 if (result.allowed) {
-  // User can update the document
+  // User can view the customer
 }
 ```
 
@@ -171,25 +185,36 @@ if (result.allowed) {
 POST /api/authz/check
 {
   "principal": {
-    "id": "user:123",
-    "roles": ["employee"],
+    "id": "user:U02",
+    "roles": ["RM"],
     "attr": {
-      "department": "engineering",
-      "clearance_level": "internal",
-      "employment_type": "full_time"
+      "bu": "SME",
+      "division": "Business Banking L1",
+      "team_group": "TG1",
+      "team": "Northest 1",
+      "sub_team": "TL 1",
+      "coverage_area": "Area 1"
     }
   },
   "resource": {
-    "id": "document:456",
-    "kind": "document",
+    "id": "customer:456",
+    "kind": "customer",
     "attr": {
-      "owner": "user:123",
-      "status": "draft",
-      "department": "engineering",
-      "confidentiality": "internal"
+      "oc_code": "2001",
+      "owner": {
+        "id": "user:U02",
+        "role": "RM",
+        "bu": "SME",
+        "division": "Business Banking L1",
+        "team_group": "TG1",
+        "team": "Northest 1",
+        "sub_team": "TL 1",
+        "coverage_area": "Area 1",
+        "manager_id": "user:U06"
+      }
     }
   },
-  "action": "update"
+  "action": "read"
 }
 ```
 
@@ -267,53 +292,63 @@ See `.env.example` for all available configuration options:
 ## Authorization Concepts
 
 ### Principals
-Users or entities requesting access. Includes:
-- ID (e.g., `user:123`)
-- Roles (e.g., `employee`, `manager`, `admin`)
-- Attributes (department, clearance level, etc.)
+Users or services requesting access. Includes:
+- ID (e.g., `user:U02`)
+- Roles (e.g., `RM`, `Division`, `SME Support`)
+- Attributes (`bu`, `division`, `team_group`, `team`, `sub_team`, `coverage_area`, `manager_id`, etc.)
 
 ### Resources
 Entities being protected. Includes:
-- ID (e.g., `document:456`)
+- ID (e.g., `customer:456`)
 - Kind (type of resource)
-- Attributes (owner, status, confidentiality, etc.)
+- Attributes (`oc_code`, owner metadata, segment, etc.)
 
 ### Actions
 Operations being performed:
-- `read`, `view`, `create`, `update`, `delete`
-- Custom actions like `approve`, `publish`, `archive`
+- `read` – interactive access to a customer record
+- `filter` – bulk filtering used by automation/system principals
 
 ### Policies
 Rules defining who can do what:
-- **Resource Policies**: What actions can be performed on resources
-- **Principal Policies**: User-specific permissions
-- **Derived Roles**: Context-based role assignment
+- **Resource Policies**: `customer.yaml` encodes the SME-specific RBAC/ABAC rules
+- **Principal Policies**: `admin` and `system` principals with operational overrides
+- **Schemas**: `principal.json` and `customer.json` validate required attributes
 
 ## Common Patterns
 
 ### Ownership Check
 ```yaml
-- actions: ["update", "delete"]
+- actions: ["read"]
   effect: EFFECT_ALLOW
-  derivedRoles: ["document_owner"]
+  roles: ["RM"]
+  condition:
+    match:
+      expr: R.attr.owner.id == P.id
 ```
 
-### Department Access
+### Division Access
 ```yaml
 - actions: ["read"]
   effect: EFFECT_ALLOW
+  roles: ["Division"]
   condition:
     match:
-      expr: principal.attr.department == resource.attr.department
+      expr: R.attr.owner.division == P.attr.division
 ```
 
-### Clearance-Based Access
+### OC Code Access
 ```yaml
 - actions: ["read"]
   effect: EFFECT_ALLOW
+  roles: ["SME Support", "SME Admin", "SME Management"]
   condition:
     match:
-      expr: principal.attr.clearance_level in ["confidential", "secret"]
+      expr: |
+        R.attr.owner.bu == P.attr.bu &&
+        (
+          string(R.attr.oc_code).startsWith("2") ||
+          string(R.attr.oc_code) == "3965"
+        )
 ```
 
 ## Production Deployment

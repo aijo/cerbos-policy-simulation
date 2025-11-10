@@ -2,55 +2,87 @@
  * Policy Helpers - Utility functions for working with policies
  */
 
-import { Principal, ClearanceLevel } from '../models/principal.model';
-import { Resource, ConfidentialityLevel } from '../models/resource.model';
+import { Principal } from '../models/principal.model';
+import { Resource } from '../models/resource.model';
 
 /**
- * Check if principal has sufficient clearance for resource
+ * Check if principal is the owner of the customer
  */
-export function hasSufficientClearance(
-  principal: Principal,
-  resource: Resource
-): boolean {
-  const clearanceLevels: ClearanceLevel[] = ['public', 'internal', 'confidential', 'secret'];
-
-  const principalLevel = principal.attr.clearance_level;
-  const resourceLevel = resource.attr.confidentiality as ConfidentialityLevel;
-
-  const principalIndex = clearanceLevels.indexOf(principalLevel);
-  const resourceIndex = clearanceLevels.indexOf(resourceLevel);
-
-  return principalIndex >= resourceIndex;
+export function isCustomerOwner(principal: Principal, resource: Resource): boolean {
+  return resource.attr.owner?.id === principal.id;
 }
 
 /**
- * Check if principal is owner of resource
+ * Check if principal shares a division with the customer owner
  */
-export function isOwner(principal: Principal, resource: Resource): boolean {
-  return resource.attr.owner === principal.id;
+export function matchesDivision(principal: Principal, resource: Resource): boolean {
+  return (
+    !!principal.attr.division &&
+    principal.attr.division === resource.attr.owner?.division
+  );
 }
 
 /**
- * Check if principal is in same department as resource
+ * Check if principal shares a team group with the customer owner
  */
-export function isSameDepartment(principal: Principal, resource: Resource): boolean {
-  return principal.attr.department === resource.attr.department;
+export function matchesTeamGroup(principal: Principal, resource: Resource): boolean {
+  const owner = resource.attr.owner || {};
+  return (
+    !!principal.attr.team_group &&
+    principal.attr.team_group === owner.team_group &&
+    owner.role &&
+    ['TL', 'RM'].includes(owner.role)
+  );
 }
 
 /**
- * Check if principal manages the department
+ * Check if principal is the direct manager on the same team (BD rule)
  */
-export function managesDepartment(principal: Principal, department: string): boolean {
-  const managedDepartments = principal.attr.managed_departments || [];
-  return managedDepartments.includes(department);
+export function matchesTeamAndManager(principal: Principal, resource: Resource): boolean {
+  const owner = resource.attr.owner || {};
+  return (
+    principal.attr.team === owner.team &&
+    owner.manager_id === principal.id &&
+    !!owner.manager_id
+  );
 }
 
 /**
- * Check if principal is a team member of project
+ * Check if principal is on the same team and sub team (TL rule)
  */
-export function isTeamMember(principal: Principal, resource: Resource): boolean {
-  const teamMembers = resource.attr.team_members || [];
-  return teamMembers.includes(principal.id) || isOwner(principal, resource);
+export function matchesTeamAndSubTeam(principal: Principal, resource: Resource): boolean {
+  const owner = resource.attr.owner || {};
+  return (
+    principal.attr.team === owner.team &&
+    principal.attr.sub_team === owner.sub_team &&
+    owner.role &&
+    ['TL', 'RM'].includes(owner.role)
+  );
+}
+
+/**
+ * Check if principal covers the same coverage area
+ */
+export function matchesCoverageArea(principal: Principal, resource: Resource): boolean {
+  return (
+    !!principal.attr.coverage_area &&
+    principal.attr.coverage_area === resource.attr.owner?.coverage_area
+  );
+}
+
+/**
+ * Check if principal and customer owner share the same BU
+ */
+export function matchesBusinessUnit(principal: Principal, resource: Resource): boolean {
+  return principal.attr.bu === resource.attr.owner?.bu;
+}
+
+/**
+ * Check OC code rule for SME support/admin/management
+ */
+export function matchesOcCodeRule(resource: Resource): boolean {
+  const ocCode = String(resource.attr.oc_code || '');
+  return ocCode.startsWith('2') || ocCode === '3965';
 }
 
 /**
@@ -58,35 +90,11 @@ export function isTeamMember(principal: Principal, resource: Resource): boolean 
  */
 export function getCommonActions(resourceKind: string): string[] {
   const commonActionsMap: Record<string, string[]> = {
-    document: [
-      'read',
-      'view',
-      'create',
-      'update',
-      'edit',
-      'delete',
-      'approve',
-      'publish',
-      'archive',
-      'share_external',
-      'delete_permanently',
-    ],
-    project: [
-      'read',
-      'view',
-      'create',
-      'update',
-      'delete',
-      'manage_members',
-      'change_status',
-      'update_budget',
-      'close',
-      'cancel',
-    ],
-    user: ['read', 'view', 'create', 'update', 'delete', 'manage_roles', 'reset_password'],
+    customer: ['read', 'filter'],
+    user: ['read', 'view', 'create', 'update', 'delete'],
   };
 
-  return commonActionsMap[resourceKind] || ['read', 'create', 'update', 'delete'];
+  return commonActionsMap[resourceKind] || ['read'];
 }
 
 /**
@@ -95,33 +103,13 @@ export function getCommonActions(resourceKind: string): string[] {
 export function validateResourceAttributes(resource: Resource): string[] {
   const errors: string[] = [];
 
-  switch (resource.kind) {
-    case 'document':
-      if (!resource.attr.owner) {
-        errors.push('Document must have an owner');
-      }
-      if (!resource.attr.status) {
-        errors.push('Document must have a status');
-      }
-      if (!resource.attr.department) {
-        errors.push('Document must have a department');
-      }
-      break;
-
-    case 'project':
-      if (!resource.attr.owner) {
-        errors.push('Project must have an owner');
-      }
-      if (!resource.attr.status) {
-        errors.push('Project must have a status');
-      }
-      if (!resource.attr.department) {
-        errors.push('Project must have a department');
-      }
-      if (!resource.attr.team_members) {
-        errors.push('Project must have team_members array');
-      }
-      break;
+  if (resource.kind === 'customer') {
+    if (!resource.attr.owner) {
+      errors.push('Customer must include owner metadata');
+    }
+    if (!resource.attr.oc_code) {
+      errors.push('Customer must include oc_code attribute');
+    }
   }
 
   return errors;
@@ -141,16 +129,8 @@ export function validatePrincipalAttributes(principal: Principal): string[] {
     errors.push('Principal must have at least one role');
   }
 
-  if (!principal.attr.department) {
-    errors.push('Principal must have a department');
-  }
-
-  if (!principal.attr.clearance_level) {
-    errors.push('Principal must have a clearance_level');
-  }
-
-  if (!principal.attr.employment_type) {
-    errors.push('Principal must have an employment_type');
+  if (!principal.attr.bu) {
+    errors.push('Principal must have a business unit (bu)');
   }
 
   return errors;
@@ -161,38 +141,43 @@ export function validatePrincipalAttributes(principal: Principal): string[] {
  */
 export function createTestPrincipal(
   id: string,
-  role: string = 'employee',
-  department: string = 'engineering'
+  role: string = 'RM',
+  bu: string = 'SME'
 ): Principal {
   return {
     id,
     roles: [role as any],
     attr: {
-      department,
-      clearance_level: 'internal',
-      employment_type: 'full_time',
-      title: 'Software Engineer',
+      bu,
+      division: 'Business Banking L1',
+      team: 'Northest 1',
+      team_group: 'TG1',
+      sub_team: 'TL 1',
+      coverage_area: 'Area 1',
     },
   };
 }
 
 /**
- * Create test resource for development/testing
+ * Create test customer resource for development/testing
  */
-export function createTestResource(
-  id: string,
-  kind: string,
-  owner: string,
-  department: string = 'engineering'
-): Resource {
+export function createTestResource(id: string, ownerId: string): Resource {
   return {
     id,
-    kind,
+    kind: 'customer',
     attr: {
-      owner,
-      status: 'draft',
-      department,
-      confidentiality: 'internal',
+      oc_code: '2000',
+      owner: {
+        id: ownerId,
+        role: 'RM',
+        bu: 'SME',
+        division: 'Business Banking L1',
+        team_group: 'TG1',
+        team: 'Northest 1',
+        sub_team: 'TL 1',
+        coverage_area: 'Area 1',
+        manager_id: 'user:U06',
+      },
     },
   };
 }
