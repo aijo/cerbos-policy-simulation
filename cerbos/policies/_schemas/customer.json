@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Customer segment"
     },
+    "vvip": {
+      "type": "boolean",
+      "description": "VVIP flag - restricts access to users with VVIP role only"
+    },
     "owner": {
       "type": "object",
       "properties": {

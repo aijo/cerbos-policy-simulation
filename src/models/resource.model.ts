@@ -42,6 +42,7 @@ export interface CustomerAttributes extends ResourceAttributes {
   owner: CustomerOwnerAttributes;
   oc_code: string | number;
   segment?: string;
+  vvip?: boolean; // VVIP flag - restricts access to users with VVIP role only
   related_companies?: UserCompanyRelationship[]; // Companies where this customer is a business owner/shareholder
 }
 
@@ -147,6 +148,10 @@ export class CustomerResourceBuilder extends ResourceBuilder {
 
   withSegment(segment: string): this {
     return this.withAttribute('segment', segment);
+  }
+
+  withVvip(vvip: boolean): this {
+    return this.withAttribute('vvip', vvip);
   }
 
   withRelatedCompanies(companies: UserCompanyRelationship[]): this {

@@ -10,7 +10,34 @@ resourcePolicy:
       ref: cerbos:///customer.json
 
   rules:
-    # CEO can view every customer
+    # PRIORITY RULE: Deny access to VVIP customers for all users without VVIP role
+    # This rule takes precedence over all other rules including CEO and company relationship access
+    # Note: Cerbos requires roles to be specified, so we list all non-VVIP roles
+    - actions: ["read"]
+      effect: EFFECT_DENY
+      roles:
+        - "CEO"
+        - "SME Management"
+        - "Division"
+        - "BD"
+        - "ARM"
+        - "TL"
+        - "RM Coverage"
+        - "RM"
+        - "SME Support"
+        - "SME Admin"
+        - "System"
+      condition:
+        match:
+          expr: has(R.attr.vvip) && R.attr.vvip == true
+
+    # VVIP role can access VVIP customers
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "VVIP"
+
+    # CEO can view every customer (except VVIP customers without VVIP role)
     - actions: ["read"]
       effect: EFFECT_ALLOW
       roles:

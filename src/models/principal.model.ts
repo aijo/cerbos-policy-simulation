@@ -13,6 +13,7 @@ export type UserRole =
   | 'RM'
   | 'SME Support'
   | 'SME Admin'
+  | 'VVIP'
   | 'System';
 
 export interface PrincipalAttributes {

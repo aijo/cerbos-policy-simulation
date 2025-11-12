@@ -70,6 +70,18 @@ principals:
     attr:
       bu: SME
 
+  vvip_user:
+    id: user:U99
+    roles: ["VVIP"]
+    attr:
+      bu: SME
+
+  ceo_with_vvip:
+    id: user:U100
+    roles: ["CEO", "VVIP"]
+    attr:
+      bu: SME
+
 resources:
   customer_same_division:
     id: customer:001
@@ -198,6 +210,43 @@ resources:
         sub_team: "TL 2"
         coverage_area: "Area 4"
         manager_id: user:U23
+
+  vvip_customer:
+    id: customer:009
+    kind: customer
+    attr:
+      oc_code: "9999"
+      vvip: true
+      owner:
+        id: user:U01
+        role: CEO
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG1"
+        team: "Northest 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 1"
+        manager_id: user:U01
+
+  vvip_customer_with_company:
+    id: customer:010
+    kind: customer
+    attr:
+      oc_code: "9998"
+      vvip: true
+      owner:
+        id: user:U02
+        role: RM
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG1"
+        team: "Northest 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 1"
+        manager_id: user:U08
+      related_companies:
+        - company_id: "company:001"
+          relationship_type: "business_owner"
 
 tests:
   - name: CEO can read any customer
@@ -336,5 +385,82 @@ tests:
           read: EFFECT_ALLOW
       - principal: sme_management_user
         resource: customer_oc_code_prefix
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: VVIP customer denied to CEO without VVIP role
+    input:
+      principals: [ceo_user]
+      resources: [vvip_customer]
+      actions: ["read"]
+    expected:
+      - principal: ceo_user
+        resource: vvip_customer
+        actions:
+          read: EFFECT_DENY
+
+  - name: VVIP customer denied to Division head
+    input:
+      principals: [division_head]
+      resources: [vvip_customer]
+      actions: ["read"]
+    expected:
+      - principal: division_head
+        resource: vvip_customer
+        actions:
+          read: EFFECT_DENY
+
+  - name: VVIP customer denied to RM owner
+    input:
+      principals: [rm_user]
+      resources: [vvip_customer_with_company]
+      actions: ["read"]
+    expected:
+      - principal: rm_user
+        resource: vvip_customer_with_company
+        actions:
+          read: EFFECT_DENY
+
+  - name: VVIP customer denied even with company relationship
+    input:
+      principals: [division_head]
+      resources: [vvip_customer_with_company]
+      actions: ["read"]
+    expected:
+      - principal: division_head
+        resource: vvip_customer_with_company
+        actions:
+          read: EFFECT_DENY
+
+  - name: VVIP role can access VVIP customer
+    input:
+      principals: [vvip_user]
+      resources: [vvip_customer]
+      actions: ["read"]
+    expected:
+      - principal: vvip_user
+        resource: vvip_customer
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: CEO with VVIP role can access VVIP customer
+    input:
+      principals: [ceo_with_vvip]
+      resources: [vvip_customer]
+      actions: ["read"]
+    expected:
+      - principal: ceo_with_vvip
+        resource: vvip_customer
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: VVIP role can access regular customers
+    input:
+      principals: [vvip_user]
+      resources: [customer_same_division]
+      actions: ["read"]
+    expected:
+      - principal: vvip_user
+        resource: customer_same_division
         actions:
           read: EFFECT_ALLOW

@@ -351,6 +351,54 @@ Rules defining who can do what:
         )
 ```
 
+### VVIP Access Control
+
+The VVIP (Very Very Important Person) feature provides priority-based access control for sensitive customer data:
+
+**Key Features:**
+- VVIP customers are denied to all users by default, even CEOs
+- Only users with the `VVIP` role can access VVIP customers
+- Overrides all other permissions including ownership and company relationships
+
+**Creating a VVIP Customer:**
+```typescript
+const vvipCustomer = new CustomerResourceBuilder('customer:vip001')
+  .withOcCode('9999')
+  .withVvip(true)  // Mark as VVIP
+  .withOwner({ ... })
+  .build();
+```
+
+**Assigning VVIP Role:**
+```typescript
+const vvipUser = new PrincipalBuilder('user:vip_manager')
+  .withRoles(['VVIP'])
+  .withBusinessUnit('SME')
+  .build();
+```
+
+**Policy Rules:**
+```yaml
+# Priority deny rule for VVIP customers
+# Note: Cerbos requires roles to be specified
+- actions: ["read"]
+  effect: EFFECT_DENY
+  roles: ["CEO", "Division", "BD", "ARM", "TL", "RM Coverage", "RM", "SME Support", "SME Admin", "System"]
+  condition:
+    match:
+      expr: has(R.attr.vvip) && R.attr.vvip == true
+
+# Allow VVIP role to access VVIP customers
+- actions: ["read"]
+  effect: EFFECT_ALLOW
+  roles: ["VVIP"]
+```
+
+For detailed documentation, see [VVIP Access Control Guide](docs/VVIP_ACCESS_CONTROL.md) and run the example:
+```bash
+ts-node examples/vvip-example.ts
+```
+
 ## Production Deployment
 
 1. Set `NODE_ENV=production`
