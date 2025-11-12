@@ -1,0 +1,494 @@
+---
+name: Company and User Cascading Permission Tests
+description: Tests for company access and cascading permissions to business owner users
+
+principals:
+  ceo_user:
+    id: user:U01
+    roles: ["CEO"]
+    attr:
+      bu: SME
+
+  division_head:
+    id: user:U10
+    roles: ["Division"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+
+  bd_manager:
+    id: user:U08
+    roles: ["BD"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+      team: "Northest 1"
+
+  rm_user:
+    id: user:U02
+    roles: ["RM"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+      team_group: "TG1"
+      team: "Northest 1"
+      sub_team: "TL 1"
+      coverage_area: "Area 1"
+
+  rm_user_other:
+    id: user:U03
+    roles: ["RM"]
+    attr:
+      bu: SME
+      division: "Business Banking L2"
+      team_group: "TG2"
+      team: "Northest 2"
+      sub_team: "TL 2"
+      coverage_area: "Area 2"
+
+  tl_user:
+    id: user:U06
+    roles: ["TL"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+      team: "Northest 1"
+      sub_team: "TL 1"
+
+  arm_user:
+    id: user:U09
+    roles: ["ARM"]
+    attr:
+      bu: SME
+      division: "Business Banking L1"
+      team_group: "TG1"
+
+  sme_support_user:
+    id: user:U12
+    roles: ["SME Support"]
+    attr:
+      bu: SME
+
+resources:
+  # Company owned by RM U02 with relationships to customers
+  company_with_rm_customer:
+    id: company:C001
+    kind: company
+    attr:
+      company_id: "C001"
+      company_name: "Tech Solutions Ltd"
+      registration_number: "REG123456"
+      industry: "Technology"
+      oc_code: "2100"
+      owner:
+        id: user:U02
+        role: RM
+        bu: SME
+        division: "Business Banking L1"
+        team_group: "TG1"
+        team: "Northest 1"
+        sub_team: "TL 1"
+        coverage_area: "Area 1"
+        manager_id: user:U06
+      relationships:
+        - customer_id: "customer:001"
+          relationship_type: "business_owner"
+        - customer_id: "customer:002"
+          relationship_type: "shareholder"
+          ownership_percentage: 25
+
+  # Company owned by different RM with no related customers
+  company_no_relationships:
+    id: company:C002
+    kind: company
+    attr:
+      company_id: "C002"
+      company_name: "Standalone Corp"
+      oc_code: "5000"
+      owner:
+        id: user:U14
+        role: BD
+        bu: SME
+        division: "Business Banking L2"
+        team: "Northest 2"
+      relationships: []
+
+  # Company with SME OC code
+  company_sme_oc_code:
+    id: company:C003
+    kind: company
+    attr:
+      company_id: "C003"
+      company_name: "SME Business Inc"
+      oc_code: "3965"
+      owner:
+        id: user:U12
+        role: "SME Support"
+        bu: SME
+      relationships:
+        - customer_id: "customer:999"
+          relationship_type: "business_owner"
+
+  # User who is a business owner of company C001
+  business_owner_user:
+    id: user:U100
+    kind: user
+    attr:
+      user_id: "user:U100"
+      name: "John Business Owner"
+      email: "john@example.com"
+      bu: SME
+      division: "Business Banking L2"
+      team: "Northest 2"
+      related_companies:
+        - company_id: "company:C001"
+          relationship_type: "business_owner"
+
+  # User who is a shareholder but not business owner
+  shareholder_user:
+    id: user:U101
+    kind: user
+    attr:
+      user_id: "user:U101"
+      name: "Jane Shareholder"
+      email: "jane@example.com"
+      bu: SME
+      division: "Business Banking L2"
+      related_companies:
+        - company_id: "company:C001"
+          relationship_type: "shareholder"
+
+  # Regular user with no company relationships
+  regular_user:
+    id: user:U102
+    kind: user
+    attr:
+      user_id: "user:U102"
+      name: "Bob Regular"
+      email: "bob@example.com"
+      bu: SME
+      division: "Business Banking L1"
+      team: "Northest 1"
+
+  # Customer who is business owner of company C001 (for reverse cascading test)
+  customer_business_owner:
+    id: customer:C100
+    kind: customer
+    attr:
+      oc_code: "2200"
+      owner:
+        id: user:U14
+        role: BD
+        bu: SME
+        division: "Business Banking L2"
+        team: "Northest 2"
+      related_companies:
+        - company_id: "company:C001"
+          relationship_type: "business_owner"
+
+  # Customer who is shareholder of company C001 (for reverse cascading test)
+  customer_shareholder:
+    id: customer:C101
+    kind: customer
+    attr:
+      oc_code: "2201"
+      owner:
+        id: user:U14
+        role: BD
+        bu: SME
+        division: "Business Banking L2"
+        team: "Northest 2"
+      related_companies:
+        - company_id: "company:C001"
+          relationship_type: "shareholder"
+
+tests:
+  # ===== COMPANY ACCESS TESTS =====
+  - name: "CEO can view all companies"
+    input:
+      principals:
+        - ceo_user
+      resources:
+        - company_with_rm_customer
+        - company_no_relationships
+        - company_sme_oc_code
+      actions:
+        - read
+    expected:
+      - principal: ceo_user
+        resource: company_with_rm_customer
+        actions:
+          read: EFFECT_ALLOW
+      - principal: ceo_user
+        resource: company_no_relationships
+        actions:
+          read: EFFECT_ALLOW
+      - principal: ceo_user
+        resource: company_sme_oc_code
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "RM can view company with related customer they own"
+    input:
+      principals:
+        - rm_user
+      resources:
+        - company_with_rm_customer
+      actions:
+        - read
+    expected:
+      - principal: rm_user
+        resource: company_with_rm_customer
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "RM cannot view company with no related customers they own"
+    input:
+      principals:
+        - rm_user_other
+      resources:
+        - company_with_rm_customer
+      actions:
+        - read
+    expected:
+      - principal: rm_user_other
+        resource: company_with_rm_customer
+        actions:
+          read: EFFECT_DENY
+
+  - name: "Division head can view companies with related customers in their division"
+    input:
+      principals:
+        - division_head
+      resources:
+        - company_with_rm_customer
+      actions:
+        - read
+    expected:
+      - principal: division_head
+        resource: company_with_rm_customer
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "SME Support can view company with specific OC code"
+    input:
+      principals:
+        - sme_support_user
+      resources:
+        - company_sme_oc_code
+        - company_with_rm_customer
+      actions:
+        - read
+    expected:
+      - principal: sme_support_user
+        resource: company_sme_oc_code
+        actions:
+          read: EFFECT_ALLOW
+      - principal: sme_support_user
+        resource: company_with_rm_customer
+        actions:
+          read: EFFECT_ALLOW
+
+  # ===== CASCADING USER ACCESS TESTS =====
+  - name: "CEO can view all users"
+    input:
+      principals:
+        - ceo_user
+      resources:
+        - business_owner_user
+        - regular_user
+      actions:
+        - read
+    expected:
+      - principal: ceo_user
+        resource: business_owner_user
+        actions:
+          read: EFFECT_ALLOW
+      - principal: ceo_user
+        resource: regular_user
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "RM can view business owner user through company relationship"
+    input:
+      principals:
+        - rm_user
+      resources:
+        - business_owner_user
+      actions:
+        - read
+    expected:
+      - principal: rm_user
+        resource: business_owner_user
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "RM cannot view shareholder user (only business owners cascade)"
+    input:
+      principals:
+        - rm_user
+      resources:
+        - shareholder_user
+      actions:
+        - read
+    expected:
+      - principal: rm_user
+        resource: shareholder_user
+        actions:
+          read: EFFECT_DENY
+
+  - name: "Division head can view business owner through cascading permission"
+    input:
+      principals:
+        - division_head
+      resources:
+        - business_owner_user
+      actions:
+        - read
+    expected:
+      - principal: division_head
+        resource: business_owner_user
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "BD manager can view business owner through cascading permission"
+    input:
+      principals:
+        - bd_manager
+      resources:
+        - business_owner_user
+      actions:
+        - read
+    expected:
+      - principal: bd_manager
+        resource: business_owner_user
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "TL can view business owner through cascading permission"
+    input:
+      principals:
+        - tl_user
+      resources:
+        - business_owner_user
+      actions:
+        - read
+    expected:
+      - principal: tl_user
+        resource: business_owner_user
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "ARM can view business owner through cascading permission"
+    input:
+      principals:
+        - arm_user
+      resources:
+        - business_owner_user
+      actions:
+        - read
+    expected:
+      - principal: arm_user
+        resource: business_owner_user
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "User can view their own profile"
+    input:
+      principals:
+        - rm_user
+      resources:
+        - regular_user
+      actions:
+        - read
+    expected:
+      - principal: rm_user
+        resource: regular_user
+        actions:
+          read: EFFECT_DENY
+
+  - name: "Division head can view users in same division"
+    input:
+      principals:
+        - division_head
+      resources:
+        - regular_user
+      actions:
+        - read
+    expected:
+      - principal: division_head
+        resource: regular_user
+        actions:
+          read: EFFECT_ALLOW
+
+  # ===== REVERSE CASCADING TESTS (Company → Customer) =====
+  - name: "RM can view customer who is business owner of company they manage"
+    input:
+      principals:
+        - rm_user
+      resources:
+        - customer_business_owner
+      actions:
+        - read
+    expected:
+      - principal: rm_user
+        resource: customer_business_owner
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "RM can view customer who is shareholder of company they manage"
+    input:
+      principals:
+        - rm_user
+      resources:
+        - customer_shareholder
+      actions:
+        - read
+    expected:
+      - principal: rm_user
+        resource: customer_shareholder
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "Division head can view customer who owns company in their division"
+    input:
+      principals:
+        - division_head
+      resources:
+        - customer_business_owner
+      actions:
+        - read
+    expected:
+      - principal: division_head
+        resource: customer_business_owner
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "TL can view customer who is shareholder of company in their team"
+    input:
+      principals:
+        - tl_user
+      resources:
+        - customer_shareholder
+      actions:
+        - read
+    expected:
+      - principal: tl_user
+        resource: customer_shareholder
+        actions:
+          read: EFFECT_ALLOW
+
+  - name: "RM from different division cannot view customer without company relationship"
+    input:
+      principals:
+        - rm_user_other
+      resources:
+        - customer_business_owner
+      actions:
+        - read
+    expected:
+      - principal: rm_user_other
+        resource: customer_business_owner
+        actions:
+          read: EFFECT_DENY
+

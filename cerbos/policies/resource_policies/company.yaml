@@ -1,0 +1,104 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  resource: "company"
+  schemas:
+    principalSchema:
+      ref: cerbos:///principal.json
+    resourceSchema:
+      ref: cerbos:///company.json
+
+  rules:
+    # CEO can view every company
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "CEO"
+
+    # Division heads can view companies owned by their division
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "Division"
+      condition:
+        match:
+          expr: has(R.attr.owner.division) && R.attr.owner.division == P.attr.division
+
+    # BD can view companies in their team when they are the manager
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "BD"
+      condition:
+        match:
+          expr: |
+            has(R.attr.owner.team) &&
+            has(P.attr.team) &&
+            R.attr.owner.team == P.attr.team &&
+            has(R.attr.owner.manager_id) &&
+            R.attr.owner.manager_id == P.id
+
+    # ARM can view companies in their team group when the owner is TL/RM
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "ARM"
+      condition:
+        match:
+          expr: |
+            has(P.attr.team_group) &&
+            has(R.attr.owner.team_group) &&
+            R.attr.owner.team_group == P.attr.team_group &&
+            R.attr.owner.role in ["TL", "RM"]
+
+    # TL can view companies in the same team/sub-team when owner is TL/RM
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "TL"
+      condition:
+        match:
+          expr: |
+            has(P.attr.team) &&
+            has(P.attr.sub_team) &&
+            has(R.attr.owner.team) &&
+            has(R.attr.owner.sub_team) &&
+            R.attr.owner.team == P.attr.team &&
+            R.attr.owner.sub_team == P.attr.sub_team &&
+            R.attr.owner.role in ["TL", "RM"]
+
+    # RM Coverage can view companies in their coverage area
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM Coverage"
+      condition:
+        match:
+          expr: has(R.attr.owner.coverage_area) && R.attr.owner.coverage_area == P.attr.coverage_area
+
+    # RM can view their own companies
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM"
+      condition:
+        match:
+          expr: R.attr.owner.id == P.id
+
+    # SME support/admin/management can view OC codes in their BU with specific prefixes
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "SME Support"
+        - "SME Admin"
+        - "SME Management"
+      condition:
+        match:
+          expr: |
+            R.attr.owner.bu == P.attr.bu &&
+            (
+              string(R.attr.oc_code).startsWith("2") ||
+              string(R.attr.oc_code) == "3965"
+            )
+

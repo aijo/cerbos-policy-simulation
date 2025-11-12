@@ -91,6 +91,7 @@ export function matchesOcCodeRule(resource: Resource): boolean {
 export function getCommonActions(resourceKind: string): string[] {
   const commonActionsMap: Record<string, string[]> = {
     customer: ['read', 'filter'],
+    company: ['read', 'view', 'update'],
     user: ['read', 'view', 'create', 'update', 'delete'],
   };
 
@@ -109,6 +110,27 @@ export function validateResourceAttributes(resource: Resource): string[] {
     }
     if (!resource.attr.oc_code) {
       errors.push('Customer must include oc_code attribute');
+    }
+  }
+
+  if (resource.kind === 'company') {
+    if (!resource.attr.company_id) {
+      errors.push('Company must include company_id');
+    }
+    if (!resource.attr.company_name) {
+      errors.push('Company must include company_name');
+    }
+    if (!resource.attr.owner) {
+      errors.push('Company must include owner metadata');
+    }
+    if (!resource.attr.relationships) {
+      errors.push('Company must include relationships array');
+    }
+  }
+
+  if (resource.kind === 'user') {
+    if (!resource.attr.user_id) {
+      errors.push('User must include user_id');
     }
   }
 

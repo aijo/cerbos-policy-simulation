@@ -52,6 +52,29 @@
         }
       },
       "required": ["id", "role", "bu"]
+    },
+    "related_companies": {
+      "type": "array",
+      "description": "Companies where this customer is a business owner or shareholder",
+      "items": {
+        "type": "object",
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "description": "Company ID"
+          },
+          "relationship_type": {
+            "type": "string",
+            "enum": [
+              "business_owner",
+              "shareholder",
+              "director",
+              "authorized_signatory"
+            ]
+          }
+        },
+        "required": ["company_id", "relationship_type"]
+      }
     }
   },
   "required": ["oc_code", "owner"]

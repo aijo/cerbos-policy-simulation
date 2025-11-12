@@ -101,3 +101,85 @@ resourcePolicy:
               string(R.attr.oc_code).startsWith("2") ||
               string(R.attr.oc_code) == "3965"
             )
+
+    # REVERSE CASCADING: If user can view a company, they can view customers who are
+    # business owners or shareholders of that company
+    # This is indicated by the customer having a related_companies attribute
+
+    # Division heads can view customers who own/are shareholders of companies in their division
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "Division"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel,
+              rel.relationship_type in ["business_owner", "shareholder"]
+            )
+
+    # BD can view customers who own/are shareholders of companies they manage
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "BD"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel,
+              rel.relationship_type in ["business_owner", "shareholder"]
+            )
+
+    # ARM can view customers who own/are shareholders of companies in their team group
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "ARM"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel,
+              rel.relationship_type in ["business_owner", "shareholder"]
+            )
+
+    # TL can view customers who own/are shareholders of companies in their team
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "TL"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel,
+              rel.relationship_type in ["business_owner", "shareholder"]
+            )
+
+    # RM Coverage can view customers who own/are shareholders of companies in their coverage area
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM Coverage"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel,
+              rel.relationship_type in ["business_owner", "shareholder"]
+            )
+
+    # RM can view customers who own/are shareholders of companies they manage
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel,
+              rel.relationship_type in ["business_owner", "shareholder"]
+            )

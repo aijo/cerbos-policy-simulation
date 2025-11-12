@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "Unique company identifier"
+    },
+    "company_name": {
+      "type": "string",
+      "description": "Company name"
+    },
+    "registration_number": {
+      "type": "string",
+      "description": "Company registration number"
+    },
+    "industry": {
+      "type": "string",
+      "description": "Industry sector"
+    },
+    "oc_code": {
+      "type": ["string", "number"],
+      "description": "Company OC code"
+    },
+    "segment": {
+      "type": "string",
+      "description": "Company segment"
+    },
+    "owner": {
+      "type": "object",
+      "description": "Company owner/relationship manager metadata",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "CEO",
+            "SME Management",
+            "Division",
+            "BD",
+            "ARM",
+            "TL",
+            "RM Coverage",
+            "RM"
+          ]
+        },
+        "bu": {
+          "type": "string"
+        },
+        "division": {
+          "type": "string"
+        },
+        "team_group": {
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "sub_team": {
+          "type": "string"
+        },
+        "coverage_area": {
+          "type": "string"
+        },
+        "manager_id": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "role", "bu"]
+    },
+    "relationships": {
+      "type": "array",
+      "description": "Customers related to this company",
+      "items": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer ID who has relationship with this company"
+          },
+          "relationship_type": {
+            "type": "string",
+            "enum": [
+              "business_owner",
+              "shareholder",
+              "director",
+              "authorized_signatory"
+            ],
+            "description": "Type of relationship between customer and company"
+          },
+          "ownership_percentage": {
+            "type": "number",
+            "description": "Ownership percentage for shareholders",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": ["customer_id", "relationship_type"]
+      }
+    }
+  },
+  "required": ["company_id", "company_name", "owner", "relationships"]
+}
+

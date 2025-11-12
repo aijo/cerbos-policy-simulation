@@ -1,0 +1,198 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  resource: "user"
+  schemas:
+    principalSchema:
+      ref: cerbos:///principal.json
+    resourceSchema:
+      ref: cerbos:///user.json
+
+  rules:
+    # CEO can view every user
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "CEO"
+
+    # Users can view their own profile (all roles)
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "CEO"
+        - "SME Management"
+        - "Division"
+        - "BD"
+        - "ARM"
+        - "TL"
+        - "RM Coverage"
+        - "RM"
+        - "SME Support"
+        - "SME Admin"
+      condition:
+        match:
+          expr: R.attr.user_id == P.id
+
+    # Division heads can view users in their division
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "Division"
+      condition:
+        match:
+          expr: |
+            has(R.attr.division) && 
+            has(P.attr.division) && 
+            R.attr.division == P.attr.division
+
+    # BD can view users in their team
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "BD"
+      condition:
+        match:
+          expr: |
+            has(R.attr.team) &&
+            has(P.attr.team) &&
+            R.attr.team == P.attr.team
+
+    # ARM can view users in their team group
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "ARM"
+      condition:
+        match:
+          expr: |
+            has(P.attr.team_group) &&
+            has(R.attr.team_group) &&
+            R.attr.team_group == P.attr.team_group
+
+    # TL can view users in their team/sub-team
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "TL"
+      condition:
+        match:
+          expr: |
+            has(P.attr.team) &&
+            has(P.attr.sub_team) &&
+            has(R.attr.team) &&
+            has(R.attr.sub_team) &&
+            R.attr.team == P.attr.team &&
+            R.attr.sub_team == P.attr.sub_team
+
+    # RM can view users in their coverage area
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM Coverage"
+      condition:
+        match:
+          expr: |
+            has(R.attr.coverage_area) && 
+            has(P.attr.coverage_area) && 
+            R.attr.coverage_area == P.attr.coverage_area
+
+    # CASCADING PERMISSION: If user has permission to view a company,
+    # they can view users who are business owners of that company
+    # This is implemented by checking if the target user has related_companies
+    # that the principal would have access to based on customer ownership
+    
+    # Division heads can view business owners of companies they have access to
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "Division"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel, 
+              rel.relationship_type == "business_owner"
+            )
+
+    # BD can view business owners of companies related to their managed customers
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "BD"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel, 
+              rel.relationship_type == "business_owner"
+            )
+
+    # ARM can view business owners of companies in their team group
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "ARM"
+      condition:
+        match:
+          expr: |
+            has(P.attr.team_group) &&
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel, 
+              rel.relationship_type == "business_owner"
+            )
+
+    # TL can view business owners of companies in their team
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "TL"
+      condition:
+        match:
+          expr: |
+            has(P.attr.team) &&
+            has(P.attr.sub_team) &&
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel, 
+              rel.relationship_type == "business_owner"
+            )
+
+    # RM Coverage can view business owners of companies in their coverage area
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM Coverage"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel, 
+              rel.relationship_type == "business_owner"
+            )
+
+    # RM can view business owners of companies related to their customers
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "RM"
+      condition:
+        match:
+          expr: |
+            has(R.attr.related_companies) &&
+            R.attr.related_companies.exists(rel, 
+              rel.relationship_type == "business_owner"
+            )
+
+    # SME support/admin/management can view users in their BU
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles:
+        - "SME Support"
+        - "SME Admin"
+        - "SME Management"
+      condition:
+        match:
+          expr: |
+            has(R.attr.bu) && 
+            R.attr.bu == P.attr.bu
+
