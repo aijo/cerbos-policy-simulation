@@ -9,8 +9,10 @@ import { appConfig } from '../config/app.config';
 import { cerbosClient } from './services/cerbos.client';
 import { setupAuthorizationRoutes } from './controllers/authz.controller';
 import { requirePermission } from './middleware/authz.middleware';
+import { authenticateUser } from './middleware/auth.middleware';
 import { createPrincipal } from './models/principal.model';
 import { CustomerResourceBuilder } from './models/resource.model';
+import { authorizationService } from './services/authz.service';
 
 // Load environment variables
 config();
@@ -24,28 +26,6 @@ app.use(express.urlencoded({ extended: true }));
 // Request logging middleware
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
-  next();
-});
-
-/**
- * Mock authentication middleware
- * In production, replace this with your actual authentication system
- */
-app.use((req: any, res, next) => {
-  // Mock user object - in production, this would come from JWT/session
-  req.user = {
-    id: 'user:U02',
-    userId: 'user:U02',
-    roles: ['RM'],
-    bu: 'SME',
-    division: 'Business Banking L1',
-    teamGroup: 'TG1',
-    team: 'Northest 1',
-    subTeam: 'TL 1',
-    coverageArea: 'Area 1',
-    managerId: 'user:U06',
-    title: 'Relationship Manager',
-  };
   next();
 });
 
@@ -120,9 +100,11 @@ function loadCustomer(id: string) {
 
 /**
  * Example: Get customer (protected)
+ * Requires authentication via X-User-* headers
  */
 app.get(
   '/api/customers/:id',
+  authenticateUser,
   requirePermission('customer', 'read', {
     resourceLoader: async (req) => loadCustomer(req.params.id),
   }),
@@ -134,12 +116,50 @@ app.get(
 );
 
 /**
- * Example: List customers with optional filtering through Cerbos
+ * List customers with authorization filtering
+ * Requires authentication via X-User-* headers
  */
-app.get('/api/customers', async (req: Request, res: Response) => {
-  res.json({
-    customers: mockCustomers,
-  });
+app.get('/api/customers', authenticateUser, async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+
+    // Create principal from authenticated user
+    const principal = createPrincipal(user.id, user.roles, {
+      bu: user.bu,
+      division: user.division,
+      team_group: user.teamGroup,
+      team: user.team,
+      sub_team: user.subTeam,
+      coverage_area: user.coverageArea,
+      manager_id: user.managerId,
+      title: user.title,
+      oc_code: user.ocCode,
+      location: user.location,
+      ip_address: req.ip,
+    });
+
+    // Filter customers based on 'read' permission
+    const authorizedCustomers = await authorizationService.filterResources(
+      principal,
+      mockCustomers,
+      'read'
+    );
+
+    res.json({
+      customers: authorizedCustomers,
+      total: authorizedCustomers.length,
+      user: {
+        id: user.id,
+        roles: user.roles,
+      },
+    });
+  } catch (error: any) {
+    console.error('Error filtering customers:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: error.message || 'Failed to retrieve customers',
+    });
+  }
 });
 
 // 404 handler
