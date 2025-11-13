@@ -6,6 +6,7 @@ yarn.lock
 # Build output
 dist/
 build/
+.next/
 *.js
 *.js.map
 !jest.config.js
