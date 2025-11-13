@@ -13,6 +13,7 @@
     "test:policies": "cd cerbos && cerbos compile policies && cerbos test policies/tests",
     "compile:policies": "cd cerbos && cerbos compile policies",
     "validate:schemas": "cd cerbos && cerbos validate-schemas schemas",
+    "validate:roles": "./scripts/validate-roles.sh",
     "lint": "eslint src/**/*.ts",
     "lint:fix": "eslint src/**/*.ts --fix",
     "format": "prettier --write \"src/**/*.ts\"",

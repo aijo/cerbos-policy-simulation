@@ -1,0 +1,32 @@
+---
+apiVersion: api.cerbos.dev/v1
+derivedRoles:
+  name: customer_vvip_roles
+  definitions:
+    # Users who can access VVIP customers
+    # Only users with the VVIP role get this derived role
+    - name: vvip_accessor
+      parentRoles:
+        - "VVIP"
+      # No condition needed - just having VVIP role is enough
+
+    # IMPORTANT: Deny by default pattern
+    # All roles that should be denied VVIP access must be listed here
+    # When adding a new role to your system, add it to this list to ensure
+    # it is denied VVIP access by default (unless you explicitly want to grant access)
+    - name: non_vvip_user
+      parentRoles:
+        - "CEO"
+        - "SME Management"
+        - "Division"
+        - "BD"
+        - "ARM"
+        - "TL"
+        - "RM Coverage"
+        - "RM"
+        - "SME Support"
+        - "SME Admin"
+        - "System"
+        # TODO: Add new roles here when they are created
+      # No condition - these roles always get this derived role
+

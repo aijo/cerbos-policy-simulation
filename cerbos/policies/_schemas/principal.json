@@ -2,6 +2,27 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "roles": {
+      "type": "array",
+      "description": "User roles",
+      "items": {
+        "type": "string",
+        "enum": [
+          "CEO",
+          "SME Management",
+          "Division",
+          "BD",
+          "ARM",
+          "TL",
+          "RM Coverage",
+          "RM",
+          "SME Support",
+          "SME Admin",
+          "VVIP",
+          "System"
+        ]
+      }
+    },
     "bu": {
       "type": "string",
       "description": "Business unit (e.g. SME)"
