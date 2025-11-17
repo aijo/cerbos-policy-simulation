@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cerbos Policy Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+      header { background: #111827; color: #f9fafb; padding: 12px 16px; }
+      header h1 { margin: 0; font-size: 18px; }
+      main { display: grid; grid-template-columns: 2fr 2fr 3fr; gap: 12px; padding: 12px; box-sizing: border-box; }
+      section { border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px; overflow: auto; }
+      h2 { margin: 4px 0 8px; font-size: 14px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { border-bottom: 1px solid #e5e7eb; padding: 4px 6px; text-align: left; }
+      tr:hover { background: #f9fafb; }
+      button { cursor: pointer; font-size: 12px; padding: 3px 6px; }
+      label { display: block; font-size: 12px; margin-top: 6px; }
+      input, select, textarea { width: 100%; font-size: 12px; box-sizing: border-box; margin-top: 2px; }
+      textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; }
+      #error { color: #b91c1c; font-size: 12px; margin-top: 4px; white-space: pre-wrap; }
+      #success { color: #047857; font-size: 12px; margin-top: 4px; }
+      .pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; }
+      .pill.draft { background: #fef3c7; color: #92400e; }
+      .pill.active { background: #dcfce7; color: #166534; }
+      .pill.disabled { background: #f3f4f6; color: #4b5563; }
+      .pill.archived { background: #fee2e2; color: #b91c1c; }
+      pre { font-size: 11px; white-space: pre-wrap; background: #f9fafb; padding: 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Cerbos Policy Admin</h1>
+    </header>
+    <main>
+      <section>
+        <h2>Policies</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Kind</th>
+              <th>Latest</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="policy-rows"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Policy Detail</h2>
+        <div id="detail-empty">Select a policy to view versions.</div>
+        <div id="detail" style="display:none">
+          <div><strong id="detail-name"></strong> (<span id="detail-kind"></span>)</div>
+          <h3 style="margin:6px 0 4px;font-size:13px;">Versions</h3>
+          <ul id="versions" style="padding-left:16px;font-size:12px;"></ul>
+          <h3 style="margin:6px 0 4px;font-size:13px;">Definition</h3>
+          <pre id="definition"></pre>
+        </div>
+      </section>
+      <section>
+        <h2>Create / New Version</h2>
+        <form id="policy-form">
+          <label>
+            Kind
+            <select name="kind" required>
+              <option value="resource">resource</option>
+              <option value="principal">principal</option>
+              <option value="derived_roles">derived_roles</option>
+              <option value="schema">schema</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input name="name" required />
+          </label>
+          <label>
+            Description
+            <input name="description" />
+          </label>
+          <label>
+            Version
+            <input name="version" value="default" required />
+          </label>
+          <label>
+            Scope (optional)
+            <input name="scope" />
+          </label>
+          <label>
+            Definition JSON
+            <textarea name="definition" placeholder='{"apiVersion":"api.cerbos.dev/v1", ...}' required></textarea>
+          </label>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+            <button type="submit">Create Policy</button>
+            <span id="success"></span>
+          </div>
+          <div id="error"></div>
+        </form>
+      </section>
+    </main>
+    <script>
+      const rowsEl=document.getElementById('policy-rows'),detailEmpty=document.getElementById('detail-empty'),detail=document.getElementById('detail'),detailName=document.getElementById('detail-name'),detailKind=document.getElementById('detail-kind'),versionsEl=document.getElementById('versions'),definitionEl=document.getElementById('definition'),form=document.getElementById('policy-form'),errorEl=document.getElementById('error'),successEl=document.getElementById('success');
+      const statusPill=(s)=>s?`<span class="pill ${s}">${s}</span>`:'';
+      async function loadPolicies(){rowsEl.innerHTML='<tr><td colspan="4">Loading...</td></tr>';try{const r=await fetch('/api/policies');if(!r.ok)throw new Error('Failed to load policies');const items=await r.json();if(!items.length){rowsEl.innerHTML='<tr><td colspan="4">No policies found</td></tr>';return;}rowsEl.innerHTML='';for(const p of items){const tr=document.createElement('tr');tr.innerHTML=`<td><button type="button" data-id="${p.id}">${p.name}</button></td><td>${p.kind}</td><td>${p.latestVersion||''}</td><td>${statusPill(p.latestStatus)}</td>`;tr.querySelector('button').addEventListener('click',()=>loadPolicy(p.id));rowsEl.appendChild(tr);}}catch(e){console.error(e);rowsEl.innerHTML='<tr><td colspan="4">Error loading policies</td></tr>';}}
+      async function loadPolicy(id){detailEmpty.style.display='none';detail.style.display='block';versionsEl.innerHTML='<li>Loading...</li>';definitionEl.textContent='';try{const r=await fetch(`/api/policies/${id}`);if(!r.ok)throw new Error('Failed to load policy');const p=await r.json();detailName.textContent=p.name;detailKind.textContent=p.kind;versionsEl.innerHTML='';for(const v of p.versions){const li=document.createElement('li'),btn=document.createElement('button');btn.textContent='Activate';btn.addEventListener('click',()=>activateVersion(p.id,v.id));li.innerHTML=`${v.version} ${v.scope?'('+v.scope+')':''} - ${v.status}`;li.appendChild(document.createTextNode(' '));li.appendChild(btn);li.addEventListener('click',ev=>{if(ev.target===btn)return;definitionEl.textContent=JSON.stringify(v.definition,null,2);});versionsEl.appendChild(li);}if(p.versions[0])definitionEl.textContent=JSON.stringify(p.versions[0].definition,null,2);}catch(e){console.error(e);versionsEl.innerHTML='<li>Error loading policy</li>';}}
+      async function activateVersion(pid,vid){try{const r=await fetch(`/api/policies/${pid}/versions/${vid}/activate`,{method:'POST'});if(!r.ok)throw new Error('Activation failed');await loadPolicies();await loadPolicy(pid);}catch(e){alert('Failed to activate version: '+e.message);}}
+      form.addEventListener('submit',async e=>{e.preventDefault();errorEl.textContent='';successEl.textContent='';const d=new FormData(form),kind=d.get('kind'),name=d.get('name'),description=d.get('description')||undefined,version=d.get('version'),scope=d.get('scope')||undefined,defText=d.get('definition');let definition;try{definition=JSON.parse(defText);}catch(e){errorEl.textContent='Definition must be valid JSON: '+e.message;return;}try{const r=await fetch('/api/policies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,name,description,version,scope,definition})});const body=await r.json().catch(()=>({}));if(!r.ok)throw new Error(body.message||'Request failed');successEl.textContent='Policy saved.';await loadPolicies();}catch(e){errorEl.textContent='Failed to save policy: '+e.message;}});
+      loadPolicies();
+    </script>
+  </body>
+</html>
+

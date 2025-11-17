@@ -4,10 +4,12 @@
  */
 
 import express, { Request, Response } from 'express';
+import path from 'path';
 import { config } from 'dotenv';
 import { appConfig } from '../config/app.config';
 import { cerbosClient } from './services/cerbos.client';
 import { setupAuthorizationRoutes } from './controllers/authz.controller';
+import { setupPolicyRoutes } from './controllers/policy.controller';
 import { requirePermission } from './middleware/authz.middleware';
 import { authenticateUser } from './middleware/auth.middleware';
 import { createPrincipal } from './models/principal.model';
@@ -18,19 +20,24 @@ import { authorizationService } from './services/authz.service';
 config();
 
 const app = express();
+const adminDir = path.join(__dirname, '../public/admin');
+app.use('/admin', express.static(adminDir));
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(adminDir, 'index.html'));
+});
 
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Request logging middleware
-app.use((req, res, next) => {
+app.use((req, _res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
   next();
 });
 
 // Health check
-app.get('/health', (req: Request, res: Response) => {
+app.get('/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
     timestamp: new Date().toISOString(),
@@ -41,6 +48,12 @@ app.get('/health', (req: Request, res: Response) => {
 // Authorization API routes
 const authzRouter = express.Router();
 setupAuthorizationRoutes(authzRouter);
+
+// Policy management API routes
+const policyRouter = express.Router();
+setupPolicyRoutes(policyRouter);
+app.use('/api/policies', policyRouter);
+
 app.use('/api/authz', authzRouter);
 
 // In-memory mock customers
@@ -171,7 +184,7 @@ app.use((req: Request, res: Response) => {
 });
 
 // Error handler
-app.use((err: any, req: Request, res: Response, next: any) => {
+app.use((err: any, _req: Request, res: Response, _next: any) => {
   console.error('Error:', err);
   res.status(err.status || 500).json({
     error: err.name || 'Internal Server Error',

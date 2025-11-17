@@ -138,7 +138,7 @@ export class AuditLogger {
   /**
    * Get log files within date range
    */
-  private getLogFiles(startDate?: Date, endDate?: Date): string[] {
+  private getLogFiles(_startDate?: Date, _endDate?: Date): string[] {
     const dir = path.dirname(this.logPath);
     const files: string[] = [];
 

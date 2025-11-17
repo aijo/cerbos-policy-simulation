@@ -60,11 +60,11 @@ export class AuthorizationController {
         effectiveDerivedRoles: result.effectiveDerivedRoles || [],
         validationErrors: result.validationErrors || [],
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Check permission error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: error.message,
+        message: error?.message ?? 'Unknown error',
       });
     }
   }
@@ -95,11 +95,11 @@ export class AuthorizationController {
         resourceId: resource.id,
         permissions,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Check permissions error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: error.message,
+        message: error?.message ?? 'Unknown error',
       });
     }
   }
@@ -130,11 +130,11 @@ export class AuthorizationController {
         action,
         results,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Check batch error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: error.message,
+        message: error?.message ?? 'Unknown error',
       });
     }
   }
@@ -165,11 +165,11 @@ export class AuthorizationController {
         resourceId: resource.id,
         allowedActions,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Get allowed actions error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: error.message,
+        message: error?.message ?? 'Unknown error',
       });
     }
   }
@@ -202,11 +202,11 @@ export class AuthorizationController {
         allowedResources: allowedResources.length,
         resources: allowedResources,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Filter resources error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: error.message,
+        message: error?.message ?? 'Unknown error',
       });
     }
   }
@@ -215,17 +215,17 @@ export class AuthorizationController {
    * GET /api/authz/health
    * Health check endpoint
    */
-  async healthCheck(req: Request, res: Response): Promise<void> {
+  async healthCheck(_req: Request, res: Response): Promise<void> {
     try {
       res.json({
         status: 'ok',
         service: 'authorization',
         timestamp: new Date().toISOString(),
       });
-    } catch (error) {
+    } catch (error: any) {
       res.status(500).json({
         status: 'error',
-        message: error.message,
+        message: error?.message ?? 'Unknown error',
       });
     }
   }

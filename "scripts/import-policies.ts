@@ -1,0 +1,1 @@
+npx ts-node scripts/import-policies.ts

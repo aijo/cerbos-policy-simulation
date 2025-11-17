@@ -26,7 +26,7 @@ export interface AuthenticatedUser {
  * Authentication middleware that extracts user info from headers
  * In production, replace this with JWT validation or session management
  */
-export function authenticateUser(req: Request, res: Response, next: NextFunction) {
+export function authenticateUser(req: Request, res: Response, next: NextFunction): void {
   try {
     // Extract user information from headers
     const userId = req.headers['x-user-id'] as string;
@@ -44,24 +44,27 @@ export function authenticateUser(req: Request, res: Response, next: NextFunction
 
     // Validate required fields
     if (!userId) {
-      return res.status(401).json({
+      res.status(401).json({
         error: 'Unauthorized',
         message: 'Missing X-User-Id header',
       });
+      return;
     }
 
     if (!roles) {
-      return res.status(401).json({
+      res.status(401).json({
         error: 'Unauthorized',
         message: 'Missing X-User-Roles header',
       });
+      return;
     }
 
     if (!bu) {
-      return res.status(401).json({
+      res.status(401).json({
         error: 'Unauthorized',
         message: 'Missing X-User-Bu header (business unit is required)',
       });
+      return;
     }
 
     // Parse roles (comma-separated)
@@ -84,10 +87,11 @@ export function authenticateUser(req: Request, res: Response, next: NextFunction
 
     const invalidRoles = roleArray.filter((role) => !validRoles.includes(role));
     if (invalidRoles.length > 0) {
-      return res.status(401).json({
+      res.status(401).json({
         error: 'Unauthorized',
         message: `Invalid roles: ${invalidRoles.join(', ')}`,
       });
+      return;
     }
 
     // Attach user to request
@@ -121,7 +125,7 @@ export function authenticateUser(req: Request, res: Response, next: NextFunction
  * Optional authentication middleware - doesn't fail if no user is present
  * Useful for endpoints that work with or without authentication
  */
-export function optionalAuthenticateUser(req: Request, res: Response, next: NextFunction) {
+export function optionalAuthenticateUser(req: Request, res: Response, next: NextFunction): void {
   try {
     const userId = req.headers['x-user-id'] as string;
 
@@ -133,7 +137,7 @@ export function optionalAuthenticateUser(req: Request, res: Response, next: Next
 
     // If user ID is present, perform full authentication
     authenticateUser(req, res, next);
-  } catch (error) {
+  } catch (_error) {
     // On error, just continue without authentication
     next();
   }

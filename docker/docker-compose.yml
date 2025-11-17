@@ -1,14 +1,40 @@
 version: '3.8'
 
 services:
+  cerbos-db:
+    image: postgres:15-alpine
+    container_name: cerbos-db
+    environment:
+      POSTGRES_USER: cerbos_pdp
+      POSTGRES_PASSWORD: cerbos_pdp
+      POSTGRES_DB: cerbos_pdp
+    ports:
+      - "5432:5432"
+    volumes:
+      - cerbos-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cerbos_pdp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - cerbos-network
+
   cerbos:
     image: ghcr.io/cerbos/cerbos:latest
     container_name: cerbos
+    depends_on:
+      cerbos-db:
+        condition: service_healthy
+    environment:
+      CERBOS_DB_DSN: postgres://cerbos_pdp:cerbos_pdp@cerbos-db:5432/cerbos_pdp
+      CERBOS_ADMIN_USER: ${CERBOS_ADMIN_USER:-cerbos}
+      CERBOS_ADMIN_PASS: ${CERBOS_ADMIN_PASS:-cerbosAdmin}
     ports:
       - "3592:3592"  # gRPC port
       - "3593:3593"  # HTTP port
     volumes:
-      - ../cerbos/policies:/policies:ro
       - ../config/cerbos.config.yaml:/config/cerbos.config.yaml:ro
     command: server --config=/config/cerbos.config.yaml
     healthcheck:
@@ -44,5 +70,6 @@ networks:
     driver: bridge
 
 volumes:
+  cerbos-db-data:
   redis-data:
     driver: local

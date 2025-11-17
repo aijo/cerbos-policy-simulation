@@ -2,7 +2,6 @@
  * Authorization Service - High-level authorization operations
  */
 
-import { CheckResourcesResult } from '@cerbos/core';
 import { ensureCerbosConnection } from './cerbos.client';
 import { Principal } from '../models/principal.model';
 import { Resource } from '../models/resource.model';
@@ -15,6 +14,17 @@ export interface PermissionCheckResult {
 
 export interface BatchCheckResult {
   [resourceId: string]: PermissionCheckResult;
+}
+
+function extractValidationMessages(result: any): string[] | undefined {
+  const errs = (result && (result as any).validationErrors) as any;
+  if (!errs) return undefined;
+  if (Array.isArray(errs)) {
+    return errs.map((e: any) =>
+      typeof e === 'string' ? e : e.message ?? JSON.stringify(e)
+    );
+  }
+  return [String(errs)];
 }
 
 /**
@@ -38,14 +48,16 @@ export class AuthorizationService {
         actions: [action],
       });
 
+      const anyResult = result as any;
+
       return {
-        allowed: result.isAllowed(action),
-        effectiveDerivedRoles: result.effectiveDerivedRoles,
-        validationErrors: result.validationErrors,
+        allowed: (anyResult.isAllowed?.(action) ?? false) as boolean,
+        effectiveDerivedRoles: anyResult.effectiveDerivedRoles,
+        validationErrors: extractValidationMessages(anyResult),
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error('Permission check failed:', error);
-      throw new Error(`Failed to check permission: ${error.message}`);
+      throw new Error(`Failed to check permission: ${error?.message ?? 'Unknown error'}`);
     }
   }
 
@@ -66,15 +78,16 @@ export class AuthorizationService {
         actions,
       });
 
+      const anyResult = result as any;
       const permissions: Record<string, boolean> = {};
       for (const action of actions) {
-        permissions[action] = result.isAllowed(action);
+        permissions[action] = (anyResult.isAllowed?.(action) ?? false) as boolean;
       }
 
       return permissions;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Multiple permissions check failed:', error);
-      throw new Error(`Failed to check permissions: ${error.message}`);
+      throw new Error(`Failed to check permissions: ${error?.message ?? 'Unknown error'}`);
     }
   }
 
@@ -99,20 +112,23 @@ export class AuthorizationService {
         resources: resourceRequests,
       });
 
+      const anyResults = results as any;
       const batchResult: BatchCheckResult = {};
 
-      for (const result of results.results) {
-        batchResult[result.resource.id] = {
-          allowed: result.isAllowed(action),
-          effectiveDerivedRoles: result.effectiveDerivedRoles,
-          validationErrors: result.validationErrors,
+      for (const r of anyResults.results ?? []) {
+        const resourceId = r.resource?.id;
+        if (!resourceId) continue;
+        batchResult[resourceId] = {
+          allowed: (r.isAllowed?.(action) ?? false) as boolean,
+          effectiveDerivedRoles: r.effectiveDerivedRoles,
+          validationErrors: extractValidationMessages(r),
         };
       }
 
       return batchResult;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Batch permission check failed:', error);
-      throw new Error(`Failed to check batch permissions: ${error.message}`);
+      throw new Error(`Failed to check batch permissions: ${error?.message ?? 'Unknown error'}`);
     }
   }
 
@@ -129,10 +145,10 @@ export class AuthorizationService {
 
       return Object.entries(permissions)
         .filter(([_, allowed]) => allowed)
-        .map(([action, _]) => action);
-    } catch (error) {
+        .map(([action]) => action);
+    } catch (error: any) {
       console.error('Get allowed actions failed:', error);
-      throw new Error(`Failed to get allowed actions: ${error.message}`);
+      throw new Error(`Failed to get allowed actions: ${error?.message ?? 'Unknown error'}`);
     }
   }
 
@@ -149,9 +165,9 @@ export class AuthorizationService {
       const batchResult = await this.checkBatch(principal, resources, action);
 
       return resources.filter((resource) => batchResult[resource.id]?.allowed);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Filter resources failed:', error);
-      throw new Error(`Failed to filter resources: ${error.message}`);
+      throw new Error(`Failed to filter resources: ${error?.message ?? 'Unknown error'}`);
     }
   }
 
@@ -194,9 +210,9 @@ export class AuthorizationService {
       } else {
         throw new Error('planResources is not supported by this Cerbos client version');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Plan resources failed:', error);
-      throw new Error(`Failed to plan resources: ${error.message}`);
+      throw new Error(`Failed to plan resources: ${error?.message ?? 'Unknown error'}`);
     }
   }
 
@@ -213,9 +229,12 @@ export class AuthorizationService {
         actions: ['read'], // Use a dummy action for validation
       });
 
+      const anyResult = result as any;
+      const errors = anyResult.validationErrors as any[] | undefined;
+
       // If there are validation errors, the schemas don't match
-      return !result.validationErrors || result.validationErrors.length === 0;
-    } catch (error) {
+      return !errors || errors.length === 0;
+    } catch (error: any) {
       console.error('Validation failed:', error);
       return false;
     }

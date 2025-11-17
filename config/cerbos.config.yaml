@@ -8,12 +8,19 @@ server:
     maxActionsPerResource: 50
     maxResourcesPerRequest: 50
 
-# Storage configuration - using disk-based storage for policies
+  # Admin API for dynamic policy management
+  adminAPI:
+    enabled: true
+    adminCredentials:
+      username: ${CERBOS_ADMIN_USER}
+      # bcrypt hash for the password "cerbosAdmin" encoded in base64 (from Cerbos docs)
+      passwordHash: JDJ5JDEwJE5HYnk4cTY3VTE1bFV1NlR2bmp3ME9QOXdXQXFROGtBb2lWREdEY2xXbzR6WnoxYWtSNWNDCgo=
+
+# Storage configuration - using PostgreSQL for policies
 storage:
-  driver: "disk"
-  disk:
-    directory: /policies
-    watchForChanges: true
+  driver: "postgres"
+  postgres:
+    url: ${CERBOS_DB_DSN}
 
 # Schema validation
 schema:

@@ -98,7 +98,7 @@ function defaultResourceLoader(resourceKind: ResourceKind): (req: Request) => Re
 /**
  * Default denial handler
  */
-function defaultDenialHandler(req: Request, res: Response, reason: string): void {
+function defaultDenialHandler(_req: Request, res: Response, reason: string): void {
   res.status(403).json({
     error: 'Forbidden',
     message: 'You do not have permission to perform this action',
@@ -109,7 +109,7 @@ function defaultDenialHandler(req: Request, res: Response, reason: string): void
 /**
  * Default resource not found handler
  */
-function defaultResourceNotFoundHandler(req: Request, res: Response): void {
+function defaultResourceNotFoundHandler(_req: Request, res: Response): void {
   res.status(404).json({
     error: 'Not Found',
     message: 'Resource not found',
@@ -166,8 +166,8 @@ export function requirePermission(
       let resource: Resource;
       try {
         resource = await resourceLoader(req);
-      } catch (error) {
-        if (error.message.includes('not found') || error.message.includes('Not found')) {
+      } catch (error: any) {
+        if (error?.message && (error.message.includes('not found') || error.message.includes('Not found'))) {
           onResourceNotFound(req, res);
           return;
         }
@@ -194,11 +194,11 @@ export function requirePermission(
 
       // Permission granted, continue to next middleware
       next();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Authorization middleware error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: 'Authorization check failed',
+        message: error?.message ?? 'Authorization check failed',
       });
     }
   };
@@ -228,8 +228,8 @@ export function requireAnyPermission(
       let resource: Resource;
       try {
         resource = await resourceLoader(req);
-      } catch (error) {
-        if (error.message.includes('not found')) {
+      } catch (error: any) {
+        if (error?.message && error.message.includes('not found')) {
           onResourceNotFound(req, res);
           return;
         }
@@ -258,11 +258,11 @@ export function requireAnyPermission(
       }
 
       next();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Authorization middleware error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: 'Authorization check failed',
+        message: error?.message ?? 'Authorization check failed',
       });
     }
   };
@@ -292,8 +292,8 @@ export function requireAllPermissions(
       let resource: Resource;
       try {
         resource = await resourceLoader(req);
-      } catch (error) {
-        if (error.message.includes('not found')) {
+      } catch (error: any) {
+        if (error?.message && error.message.includes('not found')) {
           onResourceNotFound(req, res);
           return;
         }
@@ -326,11 +326,11 @@ export function requireAllPermissions(
       }
 
       next();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Authorization middleware error:', error);
       res.status(500).json({
         error: 'Internal Server Error',
-        message: 'Authorization check failed',
+        message: error?.message ?? 'Authorization check failed',
       });
     }
   };
