@@ -7,9 +7,14 @@ const CERBOS_HTTP_URL =
 export async function POST(req: Request) {
   try {
     const input = await req.json();
-    const { principal, resource, action, requestId, includeMeta = true } = input;
-    if (!principal?.id || !resource?.kind || !action) {
-      return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400 });
+    const { principal, resource, action, actions, requestId, includeMeta = true } = input;
+
+    const actionsArr: string[] = Array.isArray(actions) && actions.length
+      ? actions.map((a: any) => String(a))
+      : (action ? [String(action)] : []);
+
+    if (!principal?.id || !resource?.kind || actionsArr.length === 0) {
+      return new Response(JSON.stringify({ error: "Missing required fields (principal.id, resource.kind, action/actions)" }), { status: 400 });
     }
 
     const payload = {
@@ -19,7 +24,7 @@ export async function POST(req: Request) {
       resources: [
         {
           resource: { id: resource.id, kind: resource.kind, attr: resource.attr || {} },
-          actions: [action],
+          actions: actionsArr,
         },
       ],
     };
