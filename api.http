@@ -1,0 +1,201 @@
+
+
+POST http://localhost:3000/api/authz/check
+Content-Type: application/json
+
+{
+  "principal": {
+    "id": "user:U02",
+    "roles": ["RM"],
+    "attr": {
+      "bu": "SME",
+      "division": "Business Banking L1",
+      "team_group": "TG1",
+      "team": "Northest 1",
+      "sub_team": "TL 1",
+      "coverage_area": "Area 1"
+    }
+  },
+  "resource": {
+    "id": "customer:456",
+    "kind": "customer",
+    "attr": {
+      "oc_code": "2001",
+      "owner": {
+        "id": "user:U02",
+        "role": "RM",
+        "bu": "SME",
+        "division": "Business Banking L1",
+        "team_group": "TG1",
+        "team": "Northest 1",
+        "sub_team": "TL 1",
+        "coverage_area": "Area 1",
+        "manager_id": "user:U06"
+      }
+    }
+  },
+  "action": "read"
+}
+
+
+###
+
+GET http://localhost:3000/api/customers
+X-User-Id: U02
+X-User-Roles: RM
+X-User-Bu: SME
+
+###
+
+GET http://localhost:3000/api/customers
+X-User-Id: U01
+X-User-Roles: CEO
+X-User-Bu: SME
+
+###
+
+POST http://localhost:3000/api/authz/check
+Content-Type: application/json
+
+{
+  "principal": {
+    "id": "user:U02",
+    "roles": ["RM"],
+    "attr": { "bu": "SME", "team": "Northest 1" }
+  },
+  "resource": {
+    "id": "customer:001",
+    "kind": "customer",
+    "attr": {
+      "user_id": "user:U101",
+      "name": "John Business Owner",
+      "related_companies": [
+        { "company_id": "company:C001", "relationship_type": "business_owner" }
+      ]
+    }
+  },
+  "action": "read"
+}
+
+###
+
+# Test 1: ARM ไม่เห็น Customer โดยตรง
+POST http://localhost:3000/api/authz/check
+Content-Type: application/json
+
+{
+  "principal": {
+    "id": "user:ARM01",
+    "roles": ["ARM"],
+    "attr": {
+      "bu": "SME",
+      "team_group": "TG1"
+    }
+  },
+  "resource": {
+    "id": "customer:C500",
+    "kind": "customer",
+    "attr": {
+      "oc_code": "2001",
+      "owner": {
+        "id": "user:RM99",
+        "role": "RM",
+        "bu": "SME",
+        "team_group": "TG2"
+      }
+    }
+  },
+  "action": "read"
+}
+
+###
+
+# Test 2: ARM เห็น Customer ผ่าน Company relationship
+POST http://localhost:3000/api/authz/check
+Content-Type: application/json
+
+{
+  "principal": {
+    "id": "user:ARM01",
+    "roles": ["ARM"],
+    "attr": {
+      "bu": "SME",
+      "team_group": "TG1"
+    }
+  },
+  "resource": {
+    "id": "customer:C500",
+    "kind": "customer",
+    "attr": {
+      "oc_code": "2001",
+      "owner": {
+        "id": "user:RM99",
+        "role": "RM",
+        "bu": "SME",
+        "team_group": "TG2"
+      },
+      "related_companies": [
+        {
+          "company_id": "company:COMP100",
+          "relationship_type": "business_owner"
+        }
+      ]
+    }
+  },
+  "action": "read"
+}
+
+### VVIP
+
+POST http://localhost:3000/api/authz/check-batch
+Content-Type: application/json
+
+{
+  "principal": {
+    "id": "user:U01",
+    "roles": ["CEO"],
+    "attr": {
+      "bu": "SME"
+    }
+  },
+  "resources": [
+    {
+      "id": "customer:001",
+      "kind": "customer",
+      "attr": {
+        "oc_code": "2100",
+        "owner": {
+          "id": "user:U02",
+          "role": "RM",
+          "bu": "SME",
+          "division": "Business Banking L1",
+          "team_group": "TG1",
+          "team": "Northest 1",
+          "sub_team": "TL 1",
+          "coverage_area": "Area 1",
+          "manager_id": "user:U08"
+        }
+      }
+    },
+    {
+      "id": "customer:vip001",
+      "kind": "customer",
+      "attr": {
+        "oc_code": "9999",
+        "vvip": true,
+        "owner": {
+          "id": "user:U01",
+          "role": "CEO",
+          "bu": "SME",
+          "division": "Business Banking L1",
+          "team_group": "TG1",
+          "team": "Northest 1",
+          "sub_team": "TL 1",
+          "coverage_area": "Area 1",
+          "manager_id": "user:U01"
+        }
+      }
+    }
+  ],
+  "action": "read"
+}

@@ -24,7 +24,7 @@ All available roles live in `src/models/principal.model.ts:6`.
 
 ### Cerbos Policy
 
-`cerbos/policies/resource_policies/customer.yaml` encodes the ABAC checks:
+`cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml` encodes the ABAC checks:
 
 ```yaml
 - actions: ["read"]
@@ -80,7 +80,7 @@ Resource attributes mirror the owner information plus the `oc_code`. See `cerbos
    Add the role to `UserRole` in `src/models/principal.model.ts`.
 
 2. **Update policy logic**  
-   Create a new rule (or extend an existing one) in `cerbos/policies/resource_policies/customer.yaml`.
+   Create a new rule (or extend an existing one) in `cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml`.
 
 3. **Extend documentation & fixtures**  
    - Add the role to the tables in `docs/USER_STRUCTURE.md`, `docs/USER_PERMISSION.md`, and `docs/POLICY_RULES.md`.  

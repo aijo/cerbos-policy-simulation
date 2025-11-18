@@ -1,6 +1,6 @@
 # Policy Rules
 
-Attribute-based conditions enforced by `cerbos/policies/resource_policies/customer.yaml`.
+Attribute-based conditions enforced by `cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml`.
 
 | Role | Action | Expression |
 |------|--------|------------|

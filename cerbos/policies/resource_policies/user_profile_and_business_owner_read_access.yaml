@@ -5,9 +5,9 @@ resourcePolicy:
   resource: "user"
   schemas:
     principalSchema:
-      ref: cerbos:///principal.json
+      ref: cerbos:///principal_attributes_schema.json
     resourceSchema:
-      ref: cerbos:///user.json
+      ref: cerbos:///user_resource_schema.json
 
   rules:
     # CEO can view every user

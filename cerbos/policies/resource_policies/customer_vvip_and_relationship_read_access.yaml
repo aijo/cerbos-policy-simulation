@@ -7,9 +7,9 @@ resourcePolicy:
     - customer_vvip_roles
   schemas:
     principalSchema:
-      ref: cerbos:///principal.json
+      ref: cerbos:///principal_attributes_schema.json
     resourceSchema:
-      ref: cerbos:///customer.json
+      ref: cerbos:///customer_resource_schema.json
 
   rules:
     # PRIORITY RULE: Deny access to VVIP customers for all non-VVIP users

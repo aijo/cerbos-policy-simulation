@@ -5,9 +5,9 @@ resourcePolicy:
   resource: "company"
   schemas:
     principalSchema:
-      ref: cerbos:///principal.json
+      ref: cerbos:///principal_attributes_schema.json
     resourceSchema:
-      ref: cerbos:///company.json
+      ref: cerbos:///company_resource_schema.json
 
   rules:
     # CEO can view every company

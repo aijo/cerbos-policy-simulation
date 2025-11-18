@@ -164,7 +164,7 @@ derivedRoles:
 #### Principal Policies
 Define user-specific permissions.
 
-**Example Location:** `cerbos/policies/principal_policies/admin.yaml`
+**Example Location:** `cerbos/policies/principal_policies/admin_customer_troubleshooting_access.yaml`
 
 ```yaml
 ---

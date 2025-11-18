@@ -58,13 +58,17 @@ cerbos/
 ├── cerbos/
 │   ├── policies/           # Authorization policies
 │   │   ├── resource_policies/
-│   │   │   └── customer.yaml
+│   │   │   ├── company_hierarchical_read_access.yaml
+│   │   │   ├── customer_vvip_and_relationship_read_access.yaml
+│   │   │   └── user_profile_and_business_owner_read_access.yaml
 │   │   ├── principal_policies/
-│   │   │   ├── admin.yaml
-│   │   │   └── system.yaml
+│   │   │   ├── admin_customer_troubleshooting_access.yaml
+│   │   │   └── system_customer_sync_and_audit_log_access.yaml
 │   ├── _schemas/           # JSON schemas for validation
-│   │   ├── customer.json
-│   │   └── principal.json
+│   │   ├── company_resource_schema.json
+│   │   ├── customer_resource_schema.json
+│   │   ├── principal_attributes_schema.json
+│   │   └── user_resource_schema.json
 │   └── tests/              # Policy test files
 │       └── customer_test.yaml
 ├── src/
@@ -310,9 +314,9 @@ Operations being performed:
 
 ### Policies
 Rules defining who can do what:
-- **Resource Policies**: `customer.yaml` encodes the SME-specific RBAC/ABAC rules
-- **Principal Policies**: `admin` and `system` principals with operational overrides
-- **Schemas**: `principal.json` and `customer.json` validate required attributes
+- **Resource Policies**: `customer_vvip_and_relationship_read_access.yaml` encodes the SME-specific RBAC/ABAC rules
+- **Principal Policies**: `admin_customer_troubleshooting_access` and `system_customer_sync_and_audit_log_access` principals with operational overrides
+- **Schemas**: `principal_attributes_schema.json` and `customer_resource_schema.json` validate required attributes
 
 ## Common Patterns
 

@@ -15,4 +15,4 @@ Role to resource permission mapping consumed by the Cerbos RBAC/ABAC policies. A
 | SME Support | Customer | read | Same BU and OC code pattern `2*` or `3965`. |
 | SME Admin | Customer | read | Same BU and OC code pattern `2*` or `3965`. |
 
-> Updating the table above should always be accompanied by equivalent changes in `docs/POLICY_RULES.md` and `cerbos/policies/resource_policies/customer.yaml`.
+> Updating the table above should always be accompanied by equivalent changes in `docs/POLICY_RULES.md` and `cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml`.

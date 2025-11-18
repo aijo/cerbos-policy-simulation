@@ -401,34 +401,28 @@ export const PolicyDefinitionBuilder: React.FC<PolicyDefinitionBuilderProps> = (
                 }}
               />
             </div>
-            <div className="flex flex-wrap gap-2 text-[11px]">
-              {COMMON_ROLES.map((r) => (
-                <label key={r} className="flex items-center gap-1">
-                  <Checkbox
-                    checked={role.parentRoles.includes(r)}
-                    onCheckedChange={() => {
-                      const roles = [...derivedForm.roles];
-                      roles[idx] = { ...role, parentRoles: toggleRole(role.parentRoles, r) };
-                      setDerivedForm({ ...derivedForm, roles });
-                    }}
-                  />
-                  <span>{r}</span>
-                </label>
-              ))}
-            </div>
             <div className="space-y-1">
-              <Label className="text-[11px]">Condition (CEL)</Label>
-              <Textarea
-                value={role.condition}
+              <Label className="text-[11px]">Parent roles (comma-separated)</Label>
+              <Input
+                value={role.parentRoles.join(', ')}
                 onChange={(e) => {
                   const roles = [...derivedForm.roles];
-                  roles[idx] = { ...role, condition: e.target.value };
+                  roles[idx] = {
+                    ...role,
+                    parentRoles: e.target.value
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter((s) => s.length > 0),
+                  };
                   setDerivedForm({ ...derivedForm, roles });
                 }}
-                placeholder="principal.attr.department == resource.attr.department"
+                placeholder="e.g. VVIP, CEO, SME Management"
                 className="text-[11px]"
               />
             </div>
+            <p className="text-[11px] text-muted-foreground">
+              Parent roles must match the roles assigned to principals (e.g. CEO, VVIP).
+            </p>
           </div>
         ))}
         <Button

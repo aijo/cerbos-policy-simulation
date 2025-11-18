@@ -21,7 +21,7 @@ This file centralizes all VVIP access control logic in one place:
 
 ### 2. Updated Customer Policy to Use Derived Roles
 
-**Modified:** `cerbos/policies/resource_policies/customer.yaml`
+**Modified:** `cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml`
 
 Changed from:
 ```yaml

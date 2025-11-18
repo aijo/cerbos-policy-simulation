@@ -24,9 +24,9 @@ cerbos/policies/
 ├── derived_roles/
 │   └── customer_vvip_roles.yaml    # VVIP access control logic
 ├── resource_policies/
-│   └── customer.yaml                # References derived roles
+│   └── customer_vvip_and_relationship_read_access.yaml                # References derived roles
 └── _schemas/
-    └── principal.json               # Role definitions
+    └── principal_attributes_schema.json               # Role definitions
 ```
 
 ## Adding a New Role - Checklist
@@ -35,7 +35,7 @@ When adding a new role to your system, follow this checklist:
 
 ### ✅ Step 1: Define the Role in Principal Schema
 
-**File:** `cerbos/policies/_schemas/principal.json`
+**File:** `cerbos/policies/_schemas/principal_attributes_schema.json`
 
 ```json
 {
@@ -109,7 +109,7 @@ export type UserRole =
 
 ### ✅ Step 4: Add Role-Specific Access Rules
 
-**File:** `cerbos/policies/resource_policies/customer.yaml`
+**File:** `cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml`
 
 Add specific rules for what the new role can access:
 
@@ -166,10 +166,10 @@ docker run --rm -v "$(pwd)/cerbos/policies:/policies" ghcr.io/cerbos/cerbos:late
 
 | File | Purpose | Required? |
 |------|---------|-----------|
-| `cerbos/policies/_schemas/principal.json` | Define role in schema | ✅ Yes |
+| `cerbos/policies/_schemas/principal_attributes_schema.json` | Define role in schema | ✅ Yes |
 | `src/models/principal.model.ts` | TypeScript type definition | ✅ Yes |
 | `cerbos/policies/derived_roles/customer_vvip_roles.yaml` | **VVIP deny list** | ✅ **CRITICAL** |
-| `cerbos/policies/resource_policies/customer.yaml` | Role-specific access rules | ✅ Yes |
+| `cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml` | Role-specific access rules | ✅ Yes |
 | `cerbos/tests/customer_test.yaml` | Test cases | ✅ Recommended |
 
 ## Granting VVIP Access to a Role
@@ -207,14 +207,14 @@ Create a script to check if new roles are added to all required files:
 #!/bin/bash
 # .git/hooks/pre-commit
 
-# Check if principal.json was modified
-if git diff --cached --name-only | grep -q "principal.json"; then
+# Check if principal_attributes_schema.json was modified
+if git diff --cached --name-only | grep -q "principal_attributes_schema.json"; then
   echo "⚠️  Principal schema modified!"
   echo "📋 Checklist:"
-  echo "  [ ] Added role to principal.json enum"
+  echo "  [ ] Added role to principal_attributes_schema.json enum"
   echo "  [ ] Added role to principal.model.ts"
   echo "  [ ] Added role to customer_vvip_roles.yaml (non_vvip_user)"
-  echo "  [ ] Added role-specific rules to customer.yaml"
+  echo "  [ ] Added role-specific rules to customer_vvip_and_relationship_read_access.yaml"
   echo "  [ ] Added test cases"
   echo ""
   read -p "Have you completed the checklist? (y/n) " -n 1 -r
@@ -241,10 +241,10 @@ When adding a new role, create a document:
 - VVIP access: [Yes/No]
 
 ## Files Updated
-- [x] principal.json
+- [x] principal_attributes_schema.json
 - [x] principal.model.ts
 - [x] customer_vvip_roles.yaml
-- [x] customer.yaml
+- [x] customer_vvip_and_relationship_read_access.yaml
 - [x] customer_test.yaml
 
 ## Test Results

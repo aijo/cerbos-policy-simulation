@@ -48,7 +48,7 @@ export type UserRole =
 
 ### 3. Priority Policy Rules
 
-The customer policy (`cerbos/policies/resource_policies/customer.yaml`) now includes:
+The customer policy (`cerbos/policies/resource_policies/customer_vvip_and_relationship_read_access.yaml`) now includes:
 
 **Priority Deny Rule (First Rule):**
 ```yaml

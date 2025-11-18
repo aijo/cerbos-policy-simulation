@@ -15,11 +15,11 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Files to check
-PRINCIPAL_SCHEMA="cerbos/policies/_schemas/principal.json"
+PRINCIPAL_SCHEMA="cerbos/policies/_schemas/principal_attributes_schema.json"
 PRINCIPAL_MODEL="src/models/principal.model.ts"
 VVIP_DERIVED_ROLES="cerbos/policies/derived_roles/customer_vvip_roles.yaml"
 
-# Extract roles from principal.json
+# Extract roles from principal_attributes_schema.json
 echo "📋 Extracting roles from principal schema..."
 SCHEMA_ROLES=$(grep -A 20 '"enum"' "$PRINCIPAL_SCHEMA" | grep '          "' | sed 's/.*"\(.*\)".*/\1/' | grep -v ',$' | sed 's/,$//' | sort)
 
@@ -42,7 +42,7 @@ SCHEMA_COUNT=$(echo "$SCHEMA_ROLES" | wc -l | tr -d ' ')
 MODEL_COUNT=$(echo "$MODEL_ROLES" | wc -l | tr -d ' ')
 VVIP_COUNT=$(echo "$VVIP_DENY_ROLES" | wc -l | tr -d ' ')
 
-echo "Roles in principal.json:        $SCHEMA_COUNT"
+echo "Roles in principal_attributes_schema.json:        $SCHEMA_COUNT"
 echo "Roles in principal.model.ts:    $MODEL_COUNT"
 echo "Roles in VVIP deny list:        $VVIP_COUNT"
 echo ""
@@ -57,19 +57,19 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo ""
 
 # Check if roles in schema are in model
-echo "Checking principal.json → principal.model.ts..."
+echo "Checking principal_attributes_schema.json → principal.model.ts..."
 while IFS= read -r role; do
   if ! echo "$MODEL_ROLES" | grep -q "^$role$"; then
-    echo -e "${RED}❌ Role '$role' is in principal.json but NOT in principal.model.ts${NC}"
+    echo -e "${RED}❌ Role '$role' is in principal_attributes_schema.json but NOT in principal.model.ts${NC}"
     ERRORS=$((ERRORS + 1))
   fi
 done <<< "$SCHEMA_ROLES"
 
 # Check if roles in model are in schema
-echo "Checking principal.model.ts → principal.json..."
+echo "Checking principal.model.ts → principal_attributes_schema.json..."
 while IFS= read -r role; do
   if ! echo "$SCHEMA_ROLES" | grep -q "^$role$"; then
-    echo -e "${RED}❌ Role '$role' is in principal.model.ts but NOT in principal.json${NC}"
+    echo -e "${RED}❌ Role '$role' is in principal.model.ts but NOT in principal_attributes_schema.json${NC}"
     ERRORS=$((ERRORS + 1))
   fi
 done <<< "$MODEL_ROLES"

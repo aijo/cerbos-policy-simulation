@@ -131,7 +131,20 @@ export const PolicyWizardPage: React.FC<PolicyWizardPageProps> = ({ mode }) => {
     }
 
     try {
-      const defText = (fd.get('definition') as string) || '';
+      // On the final review step, the PolicyDefinitionBuilder (and its hidden
+      // `definition` field) is unmounted, so FormData may not contain
+      // `definition`. In that case, fall back to the JSON string that we
+      // already validated and stored in `wizardReviewJson` when moving from
+      // step 3 -> 4.
+      const defFromForm = fd.get('definition') as string | null;
+      const defText = (defFromForm && defFromForm.trim().length > 0)
+        ? defFromForm
+        : wizardReviewJson || '';
+
+      if (!defText.trim()) {
+        throw new Error('Definition is empty.');
+      }
+
       body.definition = JSON.parse(defText);
     } catch (err: any) {
       setWizardError(`Invalid JSON definition: ${err.message}`);
